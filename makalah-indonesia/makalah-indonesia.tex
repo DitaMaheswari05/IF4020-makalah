@@ -11,6 +11,7 @@
 \usepackage{graphicx}
 \usepackage{textcomp}
 \usepackage{xcolor}
+\usepackage{url}
 \def\BibTeX{{\rm B\kern-.05em{\sc i\kern-.025em b}\kern-.08em
     T\kern-.1667em\lower.7ex\hbox{E}\kern-.125emX}}
 
@@ -48,19 +49,21 @@ pemungutan suara elektronik, tanda tangan buta, enkripsi homomorfik, kriptosiste
 %=====================================================================
 \section{Pendahuluan}\label{sec:intro}
 %=====================================================================
-Grup idola, khususnya dalam industri hiburan Jepang dan Korea, sering melibatkan penggemar dalam keputusan mengenai anggotanya: siapa yang menempati posisi \emph{center} pada sebuah \emph{single} baru, siapa yang masuk ke dalam formasi debut, atau bagaimana peringkat anggota dalam pemilihan popularitas tahunan. Pemilihan semacam ini perlahan beralih dari surat suara kertas dan tiket suara yang disertakan dalam barang fisik ke platform daring, tempat penggemar memberikan suara melalui situs web atau aplikasi seluler. Karena hasilnya menentukan karier para anggota dan memiliki kepentingan komersial yang besar, penggemar, anggota, dan penyelenggara sama-sama berkepentingan terhadap integritas pemilihan tersebut.
+Grup idola sering melibatkan penggemar dalam keputusan mengenai anggotanya, misalnya siapa yang masuk ke dalam formasi sebuah \emph{single} baru dan siapa yang menempati posisi \emph{center}-nya. JKT48 menyelenggarakan pemilihan semacam ini dengan nama Pemilihan Member Single, yang di kalangan penggemar dikenal sebagai \emph{Senbatsu Sousenkyo} (SSK)~\cite{jkt48ssk24}. Penggemar memberikan suara kepada member favoritnya, dan peringkat akhir menentukan formasi \emph{single} berikutnya: member peringkat 1 hingga 12 bergabung dalam \emph{Senbatsu}, sedangkan member peringkat 13 hingga 24 bergabung dalam \emph{Undergirls}~\cite{jkt48ssk24}. Karena hasilnya menentukan karier para member secara langsung dan memiliki kepentingan komersial yang besar, penggemar, member, dan penyelenggara sama-sama berkepentingan terhadap integritas pemilihan tersebut.
 
-Peralihan pemilihan ke ranah daring memunculkan dua ancaman utama. Ancaman pertama adalah \emph{suara ganda}: satu orang dapat mendaftarkan banyak akun atau menjalankan bot otomatis untuk memberikan suara berulang kali dan memengaruhi hasil. Ancaman kedua adalah hilangnya \emph{privasi pemilih}. Penggemar sering kali ingin merahasiakan pilihannya, misalnya untuk menghindari permusuhan dari komunitas penggemar lain atau tekanan sosial di dalam komunitasnya sendiri, tetapi penyelenggara yang menyimpan data akun bersama surat suara dapat mengetahui secara persis siapa memilih siapa. Penyelenggara yang mampu mengaitkan identitas dengan surat suara juga berada pada posisi untuk diam-diam membuang suara tertentu atau membocorkan hasil sementara yang dapat memengaruhi pemilih yang belum memberikan suara.
+Berbeda dengan pemilihan umum, SSK tidak menganut prinsip satu orang satu suara. Hak suara diperoleh dalam bentuk \emph{kode voting} yang menyertai produk dan keanggotaan resmi, dan setiap produk memberikan jumlah suara tertentu: satu suara untuk keanggotaan fan club atau tiket pertunjukan teater, hingga sepuluh suara untuk produk digital tertentu, yang sebagian di antaranya dapat dibeli berulang kali~\cite{jkt48ssk24}. Penggemar yang membeli lebih banyak produk secara sah memberikan lebih banyak suara. Oleh karena itu, kebutuhan integritasnya bukanlah setiap orang memilih satu kali, melainkan \emph{setiap suara didukung oleh kode voting yang asli dan setiap kode hanya dapat ditukarkan satu kali}. Kode palsu, atau kode yang ditukarkan lebih dari sekali, akan menambah perolehan suara seorang member tanpa pembelian yang sesuai.
 
-Rancangan yang paling sederhana, yaitu pemilih masuk dengan akunnya lalu server mencatat kandidat pilihannya bersama akun tersebut, mencegah suara ganda hanya dengan mengorbankan privasi: catatan yang sama yang digunakan untuk menolak suara kedua justru mengungkap pilihan setiap pemilih. Sebaliknya, menerima surat suara yang sepenuhnya anonim melindungi privasi, tetapi tidak menyediakan cara untuk mendeteksi suara berulang. Pertentangan antara eligibilitas dan keunikan di satu sisi dengan anonimitas di sisi lain merupakan masalah inti pemungutan suara elektronik dan telah banyak dikaji dalam literatur kriptografi~\cite{foo92,cgs97,helios08}.
+Di sisi lain, penggemar mungkin ingin merahasiakan pilihannya, misalnya untuk menghindari permusuhan dari komunitas penggemar lain atau tekanan sosial di dalam komunitasnya sendiri. Namun, dalam pemilihan daring, penyelenggara memegang akun yang menukarkan setiap kode, catatan pembelian di baliknya, dan member yang menerima suara dari kode tersebut, sehingga dapat mengetahui secara persis berapa banyak suara yang diberikan setiap penggemar dan kepada siapa. Penyelenggara yang mampu mengaitkan penggemar dengan surat suaranya juga berada pada posisi untuk diam-diam membuang suara tertentu atau membocorkan hasil sementara yang dapat memengaruhi penggemar yang belum memberikan suara.
 
-Makalah ini menyelesaikan masalah tersebut dengan dua primitif kriptografi klasik. Tanda tangan buta RSA~\cite{rsa78,chaum83} memungkinkan otoritas registrasi menyatakan bahwa seorang pemilih berhak memilih dengan menandatangani token suara sekali pakai tanpa pernah melihat isi token tersebut. Setiap identitas menerima paling banyak satu tanda tangan, namun token yang kemudian diserahkan bersama surat suara tidak dapat dikaitkan kembali dengan pemilihnya, bahkan oleh otoritas itu sendiri. Kriptosistem Paillier~\cite{paillier99} bersifat homomorfik aditif, sehingga surat suara terenkripsi dapat digabungkan menjadi hasil penghitungan terenkripsi dan hanya total akhir setiap kandidat yang perlu didekripsi; surat suara individual tidak pernah dibuka. Bukti tanpa pengetahuan (\emph{zero-knowledge proof}) yang dilampirkan pada setiap surat suara menjamin bahwa surat suara tersebut mengodekan tepat satu pilihan yang sah, sehingga pemilih yang curang tidak dapat menambahkan lebih dari satu suara melalui ciphertext yang tidak valid.
+Rancangan yang paling sederhana, yaitu platform mencatat setiap kode yang ditukarkan bersama akun penggemar dan member yang dipilih, mencegah penggunaan ulang kode hanya dengan mengorbankan privasi: catatan yang sama yang digunakan untuk menolak kode yang dipakai ulang justru mengungkap pilihan setiap penggemar. Sebaliknya, menerima surat suara yang sepenuhnya anonim melindungi privasi, tetapi tidak menyediakan cara untuk memeriksa bahwa sebuah suara didukung oleh kode yang asli dan belum pernah dipakai. Pertentangan antara eligibilitas dan keunikan di satu sisi dengan anonimitas di sisi lain merupakan masalah inti pemungutan suara elektronik dan telah banyak dikaji dalam literatur kriptografi~\cite{foo92,cgs97,helios08}.
+
+Makalah ini menyelesaikan masalah tersebut dengan dua primitif kriptografi klasik. Dengan tanda tangan buta RSA~\cite{rsa78,chaum83}, otoritas registrasi memeriksa bahwa sebuah kode voting asli dan belum dipakai, menandainya sebagai telah ditukarkan, lalu sebagai gantinya menandatangani secara buta satu token suara sekali pakai yang membawa bobot $k$ dari kode tersebut, yaitu jumlah suara yang dimiliki kode itu. Karena produk SSK hanya memberikan beberapa nilai suara yang tetap, otoritas menyimpan kunci penandatanganan yang berbeda untuk setiap bobot, sehingga tanda tangan itu sendiri menjamin berapa banyak suara yang dibawa token. Akibatnya, token yang kemudian diserahkan bersama surat suara tidak dapat dikaitkan dengan kode maupun penggemar yang menukarkannya, bahkan oleh otoritas itu sendiri, sementara setiap token hanya dapat dipakai satu kali. Kriptosistem Paillier~\cite{paillier99} bersifat homomorfik aditif, sehingga surat suara terenkripsi dapat digabungkan menjadi hasil penghitungan terenkripsi dan hanya total akhir setiap member yang perlu didekripsi untuk menyusun peringkat; surat suara individual tidak pernah dibuka. Bukti tanpa pengetahuan (\emph{zero-knowledge proof}) yang dilampirkan pada setiap surat suara menjamin bahwa surat suara tersebut memberikan tepat $k$ suara kepada satu member, sehingga penggemar yang curang tidak dapat menambahkan suara melebihi nilai tokennya melalui ciphertext yang tidak valid.
 
 Kontribusi makalah ini adalah sebagai berikut:
 \begin{itemize}
-\item Merumuskan kebutuhan keamanan pemilihan anggota grup idola beserta model ancaman yang mencakup pemilih dengan banyak akun, penyelenggara yang ingin tahu (\emph{curious}), dan jaringan yang tidak tepercaya.
-\item Merancang skema pemungutan suara elektronik yang menggabungkan tanda tangan buta RSA untuk otorisasi memilih yang anonim dan sekali pakai dengan enkripsi homomorfik Paillier serta bukti validitas surat suara untuk penghitungan yang rahasia.
-\item Mengimplementasikan skema tersebut dan mendemonstrasikannya pada contoh pemilihan, termasuk pendeteksian dan penolakan percobaan suara ganda.
+\item Merumuskan kebutuhan keamanan pemilihan member grup idola berbasis pembelian seperti SSK beserta model ancaman yang mencakup kode voting palsu dan kode yang dipakai ulang, penyelenggara yang ingin tahu (\emph{curious}), dan jaringan yang tidak tepercaya.
+\item Merancang skema pemungutan suara elektronik yang menggabungkan tanda tangan buta RSA untuk token suara berbobot yang anonim dan sekali pakai, satu token per kode voting yang ditukarkan, dengan enkripsi homomorfik Paillier serta bukti validitas surat suara untuk penghitungan yang rahasia.
+\item Mengimplementasikan skema tersebut dan mendemonstrasikannya pada contoh pemilihan, termasuk pendeteksian dan penolakan percobaan penggunaan ulang kode voting maupun token suara.
 \item Menganalisis keamanan skema terhadap suara ganda, deanonimisasi, dan manipulasi surat suara, mengevaluasi kinerjanya, serta membahas keterbatasannya.
 \end{itemize}
 
@@ -71,8 +74,9 @@ Sistematika penulisan makalah ini adalah sebagai berikut. Bagian~\ref{sec:backgr
 %=====================================================================
 
 \subsection{Kebutuhan Keamanan Pemungutan Suara Elektronik}\label{sec:requirements}
-% TODO: eligibilitas, keunikan (tanpa suara ganda), privasi/anonimitas,
-% keterverifikasian, keadilan (tanpa hasil parsial dini), ketangguhan.
+% TODO: eligibilitas (setiap suara didukung kode voting asli), keunikan (setiap kode dan
+% token dipakai sekali; BUKAN satu suara per orang, karena SSK membolehkan banyak suara per penggemar),
+% privasi/anonimitas, keterverifikasian, keadilan (tanpa hasil parsial dini), ketangguhan.
 
 \subsection{Kriptosistem RSA}\label{sec:rsa}
 % TODO: pembangkitan kunci, enkripsi/tanda tangan, verifikasi (dasar tanda tangan buta).
@@ -86,7 +90,8 @@ Sistematika penulisan makalah ini adalah sebagai berikut. Bagian~\ref{sec:backgr
 % E(m1) * E(m2) mod n^2 = E(m1 + m2); keamanan semantik.
 
 \subsection{Bukti Tanpa Pengetahuan untuk Validitas Surat Suara}\label{sec:zkp}
-% TODO: mengapa pemilih harus membuktikan setiap entri bernilai 0 atau 1 dan tepat satu kandidat dipilih.
+% TODO: mengapa pemilih harus membuktikan setiap entri bernilai 0 atau k dan tepat satu member
+% menerima k suara dari token (k = bobot token).
 
 \subsection{Penelitian Terkait}\label{sec:related}
 % TODO: Fujioka--Okamoto--Ohta (FOO92), Cramer--Gennaro--Schoenmakers, Helios;
@@ -97,28 +102,33 @@ Sistematika penulisan makalah ini adalah sebagai berikut. Bagian~\ref{sec:backgr
 %=====================================================================
 
 \subsection{Model Sistem dan Entitas}\label{sec:entities}
-% TODO: Pemilih, Otoritas Registrasi (penanda tangan buta), Papan Buletin / Kotak Suara,
+% TODO: Penggemar (pemilih), Penyelenggara / penerbit kode (menerbitkan kode voting di setiap pembelian),
+% Otoritas Registrasi (memverifikasi kode, penanda tangan buta), Papan Buletin / Kotak Suara,
 % Penghitung (atau sekumpulan trustee). Sertakan gambar arsitektur.
 
 \subsection{Model Ancaman dan Asumsi}\label{sec:threat}
 % TODO: hal yang dipercayakan kepada tiap entitas; asumsi kanal anonim;
-% satu akun terverifikasi per orang nyata saat registrasi.
+% kode diterbitkan dengan jujur per pembelian (termasuk aturan produk seperti fan club 1x per akun),
+% penerbitan kode di luar cakupan; penyerang: kode palsu, kode/token yang dipakai ulang,
+% penyelenggara yang ingin tahu dan mengaitkan akun/pembelian dengan pilihan.
 
 \subsection{Tahap Persiapan}\label{sec:setup}
-% TODO: pasangan kunci RSA untuk otoritas, pasangan kunci Paillier untuk penghitung,
-% daftar kandidat (anggota idola) dipublikasikan.
+% TODO: satu pasangan kunci RSA per bobot suara k (mis. k di {1, 2, 4, 10} sesuai produk SSK),
+% pasangan kunci Paillier untuk penghitung, daftar member dipublikasikan.
 
 \subsection{Tahap Registrasi dan Otorisasi}\label{sec:registration}
-% TODO: pemilih melakukan autentikasi, membangkitkan token acak, melakukan blinding, otoritas menandatangani
-% sekali per identitas dan mencatat "token telah diterbitkan".
+% TODO: penggemar masuk dan menyerahkan kode voting; otoritas memeriksa kode asli dan belum dipakai
+% serta mencari bobotnya k; penggemar membangkitkan token acak dan melakukan blinding; otoritas
+% menandatangani dengan kunci untuk bobot k dan menandai kode sebagai telah ditukarkan.
 
 \subsection{Tahap Pemungutan Suara}\label{sec:voting}
-% TODO: kodekan pilihan sebagai vektor (mis. [0,1,0,0]), enkripsi tiap entri dengan Paillier,
-% lampirkan ZKP, kirim (token, tanda tangan, surat suara terenkripsi) melalui kanal anonim.
+% TODO: kodekan pilihan sebagai vektor dengan nilai k pada member yang dipilih (mis. k=4 -> [0,4,0,0]),
+% enkripsi tiap entri dengan Paillier, lampirkan ZKP, kirim (token, k, tanda tangan, surat suara terenkripsi)
+% melalui kanal anonim. Penggemar dengan beberapa kode mengirim satu surat suara per token.
 
 \subsection{Tahap Validasi Surat Suara}\label{sec:validation}
-% TODO: verifikasi tanda tangan, tolak nomor seri token yang dipakai ulang (pemeriksaan suara ganda), verifikasi ZKP,
-% publikasikan di papan buletin.
+% TODO: verifikasi tanda tangan dengan kunci publik untuk bobot k yang diklaim, tolak nomor seri token
+% yang dipakai ulang (pemeriksaan double-spend), verifikasi ZKP untuk bobot k, publikasikan di papan buletin.
 
 \subsection{Tahap Penghitungan Suara}\label{sec:tallying}
 % TODO: kalikan seluruh ciphertext per kandidat secara homomorfik, dekripsi hanya totalnya.
@@ -137,41 +147,44 @@ Sistematika penulisan makalah ini adalah sebagai berikut. Bagian~\ref{sec:backgr
 % TODO: modul dan fungsi utama (pseudocode / potongan kode).
 
 \subsection{Contoh Eksekusi}\label{sec:example}
-% TODO: pemilihan kecil (mis. 5 anggota, beberapa pemilih), termasuk satu percobaan
-% suara ganda yang ditolak; tangkapan layar atau tabel keluaran.
+% TODO: pemilihan kecil (mis. 5 member, beberapa penggemar dengan kode berbobot berbeda),
+% termasuk kode yang dipakai ulang dan token yang dipakai ulang yang ditolak; tangkapan layar atau tabel keluaran.
 
 %=====================================================================
 \section{Analisis Keamanan}\label{sec:analysis}
 %=====================================================================
 
 \subsection{Pencegahan Suara Ganda}\label{sec:an-double}
-% TODO: satu tanda tangan per identitas, nomor seri token sekali pakai, unforgeability tanda tangan RSA.
+% TODO: satu tanda tangan per kode yang ditukarkan, nomor seri token sekali pakai, unforgeability tanda tangan RSA,
+% bobot terikat pada kunci penandatanganan (token berbobot 1 tidak bisa diakui sebagai berbobot 10).
 
 \subsection{Anonimitas Pemilih}\label{sec:an-anon}
-% TODO: blinding membuat token tidak dapat dikaitkan dengan identitas, bahkan oleh otoritas.
+% TODO: blinding membuat token tidak dapat dikaitkan dengan kode, akun, maupun pembelian, bahkan oleh otoritas;
+% himpunan anonimitas per bobot (hanya token dengan k yang sama yang tidak dapat dibedakan).
 
 \subsection{Kerahasiaan Surat Suara}\label{sec:an-secrecy}
 % TODO: keamanan semantik Paillier; hanya agregat yang didekripsi.
 
 \subsection{Validitas Surat Suara dan Kebenaran Penghitungan}\label{sec:an-validity}
-% TODO: ZKP mencegah surat suara cacat (mis. mengenkripsi 1000); penghitungan ulang secara publik.
+% TODO: ZKP mencegah surat suara cacat (mis. mengenkripsi 1000 atau membagi lebih dari k suara);
+% penghitungan ulang secara publik.
 
 \subsection{Skenario Serangan}\label{sec:an-attacks}
-% TODO: Sybil / multi-akun saat registrasi, otoritas curang yang menerbitkan token tambahan,
-% penghitung tunggal yang mendekripsi surat suara individual, replay, analisis lalu lintas/waktu,
-% jual beli suara dan pemaksaan.
+% TODO: kode voting palsu, penggunaan ulang kode, penggunaan ulang / replay token, mengklaim bobot lebih tinggi,
+% otoritas curang yang menerbitkan token tambahan, penghitung tunggal yang mendekripsi surat suara individual,
+% analisis lalu lintas/waktu (menukarkan kode lalu langsung memilih), jual beli kode dan pemaksaan.
 
 %=====================================================================
 \section{Evaluasi Kinerja}\label{sec:performance}
 %=====================================================================
-% TODO: waktu blinding/penandatanganan, enkripsi, penghitungan terhadap jumlah pemilih dan ukuran kunci;
-% ukuran ciphertext. Tabel atau grafik.
+% TODO: waktu blinding/penandatanganan, enkripsi, penghitungan terhadap jumlah surat suara, jumlah member,
+% dan ukuran kunci; ukuran ciphertext/surat suara (satu ciphertext Paillier per member). Tabel atau grafik.
 
 %=====================================================================
 \section{Diskusi dan Keterbatasan}\label{sec:discussion}
 %=====================================================================
-% TODO: ketergantungan pada registrasi untuk identitas unik, tidak receipt-free / tidak tahan pemaksaan,
-% kepercayaan pada otoritas dan penghitung; kemungkinan mitigasi.
+% TODO: ketergantungan pada penerbitan kode yang jujur oleh penyelenggara, himpunan anonimitas kecil untuk bobot
+% yang jarang, tidak receipt-free / tidak tahan pemaksaan, kepercayaan pada otoritas dan penghitung; kemungkinan mitigasi.
 
 %=====================================================================
 \section{Kesimpulan dan Pengembangan Selanjutnya}\label{sec:conclusion}
@@ -189,6 +202,7 @@ Sistematika penulisan makalah ini adalah sebagai berikut. Bagian~\ref{sec:backgr
 \bibitem{foo92} A. Fujioka, T. Okamoto, and K. Ohta, ``A practical secret voting scheme for large scale elections,'' in \textit{Advances in Cryptology -- AUSCRYPT '92}, LNCS 718, Springer, 1993, pp. 244--251.
 \bibitem{cgs97} R. Cramer, R. Gennaro, and B. Schoenmakers, ``A secure and optimally efficient multi-authority election scheme,'' in \textit{Advances in Cryptology -- EUROCRYPT '97}, LNCS 1233, Springer, 1997, pp. 103--118.
 \bibitem{helios08} B. Adida, ``Helios: Web-based open-audit voting,'' in \textit{Proc. 17th USENIX Security Symposium}, 2008, pp. 335--348.
+\bibitem{jkt48ssk24} JKT48, ``Pengumuman mengenai Pemilihan Member Single ke-26 JKT48,'' JKT48 Official Website, 2024. [Online]. Available: \url{https://jkt48.com/news/pengumuman-mengenai-pemilihan-member-single-ke26-jkt48}
 \end{thebibliography}
 
 \section*{Pernyataan}
