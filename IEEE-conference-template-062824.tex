@@ -13,281 +13,180 @@
     T\kern-.1667em\lower.7ex\hbox{E}\kern-.125emX}}
 \begin{document}
 
-\title{Conference Paper Title*\\
-{\footnotesize \textsuperscript{*}Note: Sub-titles are not captured for https://ieeexplore.ieee.org  and
-should not be used}
-\thanks{Identify applicable funding agency here. If none, delete this.}
-}
+\title{A Privacy-Preserving Electronic Voting Scheme for Idol Group Member Elections Using Blind Signatures and Homomorphic Encryption}
 
-\author{\IEEEauthorblockN{1\textsuperscript{st} Given Name Surname}
-\IEEEauthorblockA{\textit{dept. name of organization (of Aff.)} \\
-\textit{name of organization (of Aff.)}\\
-City, Country \\
-email address or ORCID}
-\and
-\IEEEauthorblockN{2\textsuperscript{nd} Given Name Surname}
-\IEEEauthorblockA{\textit{dept. name of organization (of Aff.)} \\
-\textit{name of organization (of Aff.)}\\
-City, Country \\
-email address or ORCID}
-\and
-\IEEEauthorblockN{3\textsuperscript{rd} Given Name Surname}
-\IEEEauthorblockA{\textit{dept. name of organization (of Aff.)} \\
-\textit{name of organization (of Aff.)}\\
-City, Country \\
-email address or ORCID}
-\and
-\IEEEauthorblockN{4\textsuperscript{th} Given Name Surname}
-\IEEEauthorblockA{\textit{dept. name of organization (of Aff.)} \\
-\textit{name of organization (of Aff.)}\\
-City, Country \\
-email address or ORCID}
-\and
-\IEEEauthorblockN{5\textsuperscript{th} Given Name Surname}
-\IEEEauthorblockA{\textit{dept. name of organization (of Aff.)} \\
-\textit{name of organization (of Aff.)}\\
-City, Country \\
-email address or ORCID}
-\and
-\IEEEauthorblockN{6\textsuperscript{th} Given Name Surname}
-\IEEEauthorblockA{\textit{dept. name of organization (of Aff.)} \\
-\textit{name of organization (of Aff.)}\\
-City, Country \\
-email address or ORCID}
+\author{\IEEEauthorblockN{Dita Maheswari - 13523125}
+\IEEEauthorblockA{\textit{Program Studi Teknik Informatika} \\
+\textit{Sekolah Teknik Elektro dan Informatika, Institut Teknologi Bandung}\\
+Jl. Ganesha 10, Bandung 40132, Indonesia \\
+13523125@std.stei.itb.ac.id, ditamaheswari05@gmail.com}
 }
 
 \maketitle
 
 \begin{abstract}
-This document is a model and instructions for \LaTeX.
-This and the IEEEtran.cls file define the components of your paper [title, text, heads, etc.]. *CRITICAL: Do Not Use Symbols, Special Characters, Footnotes, 
-or Math in Paper Title or Abstract.
+% TODO: 150--250 words. Problem (manipulated online idol elections vs. voter privacy),
+% approach (RSA blind signatures + Paillier homomorphic tallying), results, and main limitation.
 \end{abstract}
 
 \begin{IEEEkeywords}
-component, formatting, style, styling, insert.
+electronic voting, blind signature, homomorphic encryption, Paillier cryptosystem, double voting, voter privacy
 \end{IEEEkeywords}
 
-\section{Introduction}
-This document is a model and instructions for \LaTeX.
-Please observe the conference page limits. For more information about how to become an IEEE Conference author or how to write your paper, please visit   IEEE Conference Author Center website: https://conferences.ieeeauthorcenter.ieee.org/.
+%=====================================================================
+\section{Introduction}\label{sec:intro}
+%=====================================================================
+Idol groups, particularly in the Japanese and Korean entertainment industries, often let fans take part in decisions about their members: who stands in the center position of a new single, who joins a debut line-up, or how members are ranked in an annual popularity election. These elections have gradually moved from paper ballots and voting tickets bundled with physical merchandise to online platforms, where fans cast votes through a website or a mobile application. Because the results shape the careers of the members and carry considerable commercial interest, fans, members, and organizers all have a stake in the integrity of the election.
 
-\subsection{Maintaining the Integrity of the Specifications}
+Moving the election online brings two threats to the foreground. The first is \emph{double voting}: a single person can register many accounts or run automated bots to vote repeatedly and distort the outcome. The second is the loss of \emph{voter privacy}. Fans frequently prefer to keep their choices private, for instance to avoid hostility from rival fan communities or social pressure within their own fandom, yet an organizer that stores account data alongside ballots can see exactly who voted for whom. An organizer that can link identities to ballots is also in a position to silently discard selected votes or to leak partial results that sway voters who have not yet voted.
 
-The IEEEtran class file is used to format your paper and style the text. All margins, 
-column widths, line spaces, and text fonts are prescribed; please do not 
-alter them. You may note peculiarities. For example, the head margin
-measures proportionately more than is customary. This measurement 
-and others are deliberate, using specifications that anticipate your paper 
-as one part of the entire proceedings, and not as an independent document. 
-Please do not revise any of the current designations.
+The straightforward design, in which a voter logs in and the server records the chosen candidate together with the account, prevents double voting only by sacrificing privacy: the very record used to reject a second vote reveals each voter's choice. Accepting fully anonymous ballots has the opposite effect, protecting privacy while leaving no way to detect repeated votes. This tension between eligibility and uniqueness on one side and anonymity on the other is the central problem of electronic voting and has been studied extensively in the cryptographic literature~\cite{foo92,cgs97,helios08}.
 
-\section{Prepare Your Paper Before Styling}
-Before you begin to format your paper, first write and save the content as a 
-separate text file. Complete all content and organizational editing before 
-formatting. Please note sections \ref{AA} to \ref{FAT} below for more information on 
-proofreading, spelling and grammar.
+This paper addresses the problem with two classical cryptographic primitives. RSA blind signatures~\cite{rsa78,chaum83} allow a registration authority to certify that a voter is eligible by signing a one-time voting token without ever seeing it. Each identity receives at most one signature, yet the token presented later with the ballot cannot be linked back to the voter, even by the authority itself. The Paillier cryptosystem~\cite{paillier99} is additively homomorphic, so encrypted ballots can be combined into an encrypted tally and only the final total of each candidate needs to be decrypted; individual ballots are never opened. Zero-knowledge proofs attached to each ballot ensure that it encodes exactly one valid choice, so a dishonest voter cannot add more than one vote through a malformed ciphertext.
 
-Keep your text and graphic files separate until after the text has been 
-formatted and styled. Do not number text heads---{\LaTeX} will do that 
-for you.
-
-\subsection{Abbreviations and Acronyms}\label{AA}
-Define abbreviations and acronyms the first time they are used in the text, 
-even after they have been defined in the abstract. Abbreviations such as 
-IEEE, SI, MKS, CGS, ac, dc, and rms do not have to be defined. Do not use 
-abbreviations in the title or heads unless they are unavoidable.
-
-\subsection{Units}
+The contributions of this paper are as follows:
 \begin{itemize}
-\item Use either SI (MKS) or CGS as primary units. (SI units are encouraged.) English units may be used as secondary units (in parentheses). An exception would be the use of English units as identifiers in trade, such as ``3.5-inch disk drive''.
-\item Avoid combining SI and CGS units, such as current in amperes and magnetic field in oersteds. This often leads to confusion because equations do not balance dimensionally. If you must use mixed units, clearly state the units for each quantity that you use in an equation.
-\item Do not mix complete spellings and abbreviations of units: ``Wb/m\textsuperscript{2}'' or ``webers per square meter'', not ``webers/m\textsuperscript{2}''. Spell out units when they appear in text: ``. . . a few henries'', not ``. . . a few H''.
-\item Use a zero before decimal points: ``0.25'', not ``.25''. Use ``cm\textsuperscript{3}'', not ``cc''.)
+\item We formulate the security requirements of idol group member elections and a threat model that accounts for multi-account voters, a curious organizer, and an untrusted network.
+\item We design an electronic voting scheme that combines RSA blind signatures for anonymous, single-use voting authorization with Paillier homomorphic encryption and ballot validity proofs for secret tallying.
+\item We implement the scheme and demonstrate it on an example election, including the detection and rejection of a double-voting attempt.
+\item We analyze the security of the scheme against double voting, deanonymization, and ballot manipulation, evaluate its performance, and discuss its limitations.
 \end{itemize}
 
-\subsection{Equations}
-Number equations consecutively. To make your 
-equations more compact, you may use the solidus (~/~), the exp function, or 
-appropriate exponents. Italicize Roman symbols for quantities and variables, 
-but not Greek symbols. Use a long dash rather than a hyphen for a minus 
-sign. Punctuate equations with commas or periods when they are part of a 
-sentence, as in:
-\begin{equation}
-a+b=\gamma\label{eq}
-\end{equation}
+The rest of this paper is organized as follows. Section~\ref{sec:background} reviews the security requirements of electronic voting and the underlying cryptographic primitives. Section~\ref{sec:scheme} describes the proposed scheme, and Section~\ref{sec:implementation} presents its implementation. Section~\ref{sec:analysis} analyzes its security, and Section~\ref{sec:performance} evaluates its performance. Section~\ref{sec:discussion} discusses the limitations of the scheme, and Section~\ref{sec:conclusion} concludes the paper.
 
-Be sure that the 
-symbols in your equation have been defined before or immediately following 
-the equation. Use ``\eqref{eq}'', not ``Eq.~\eqref{eq}'' or ``equation \eqref{eq}'', except at 
-the beginning of a sentence: ``Equation \eqref{eq} is . . .''
+%=====================================================================
+\section{Theoretical Background}\label{sec:background}
+%=====================================================================
 
-\subsection{\LaTeX-Specific Advice}
+\subsection{Security Requirements of Electronic Voting}\label{sec:requirements}
+% TODO: eligibility, uniqueness (no double voting), privacy/anonymity,
+% verifiability, fairness (no early partial results), robustness.
 
-Please use ``soft'' (e.g., \verb|\eqref{Eq}|) cross references instead
-of ``hard'' references (e.g., \verb|(1)|). That will make it possible
-to combine sections, add equations, or change the order of figures or
-citations without having to go through the file line by line.
+\subsection{RSA Cryptosystem}\label{sec:rsa}
+% TODO: key generation, encryption/signature, verification (basis for blind signature).
 
-Please don't use the \verb|{eqnarray}| equation environment. Use
-\verb|{align}| or \verb|{IEEEeqnarray}| instead. The \verb|{eqnarray}|
-environment leaves unsightly spaces around relation symbols.
+\subsection{Blind Signatures}\label{sec:blind}
+% TODO: Chaum's RSA blind signature: blinding, signing, unblinding, verification;
+% unlinkability property.
 
-Please note that the \verb|{subequations}| environment in {\LaTeX}
-will increment the main equation counter even when there are no
-equation numbers displayed. If you forget that, you might write an
-article in which the equation numbers skip from (17) to (20), causing
-the copy editors to wonder if you've discovered a new method of
-counting.
+\subsection{Homomorphic Encryption and the Paillier Cryptosystem}\label{sec:paillier}
+% TODO: key generation, encryption, decryption, additive homomorphism
+% E(m1) * E(m2) mod n^2 = E(m1 + m2); semantic security.
 
-{\BibTeX} does not work by magic. It doesn't get the bibliographic
-data from thin air but from .bib files. If you use {\BibTeX} to produce a
-bibliography you must send the .bib files. 
+\subsection{Zero-Knowledge Proofs of Ballot Validity}\label{sec:zkp}
+% TODO: why a voter must prove each entry is 0 or 1 and exactly one candidate is chosen.
 
-{\LaTeX} can't read your mind. If you assign the same label to a
-subsubsection and a table, you might find that Table I has been cross
-referenced as Table IV-B3. 
+\subsection{Related Work}\label{sec:related}
+% TODO: Fujioka--Okamoto--Ohta (FOO92), Cramer--Gennaro--Schoenmakers, Helios;
+% position this scheme relative to them.
 
-{\LaTeX} does not have precognitive abilities. If you put a
-\verb|\label| command before the command that updates the counter it's
-supposed to be using, the label will pick up the last counter to be
-cross referenced instead. In particular, a \verb|\label| command
-should not go before the caption of a figure or a table.
+%=====================================================================
+\section{Proposed Scheme}\label{sec:scheme}
+%=====================================================================
 
-Do not use \verb|\nonumber| inside the \verb|{array}| environment. It
-will not stop equation numbers inside \verb|{array}| (there won't be
-any anyway) and it might stop a wanted equation number in the
-surrounding equation.
+\subsection{System Model and Entities}\label{sec:entities}
+% TODO: Voter, Registration Authority (blind signer), Bulletin Board / Ballot Box,
+% Tallier (or set of trustees). Include an architecture figure.
 
-\subsection{Some Common Mistakes}\label{SCM}
-\begin{itemize}
-\item The word ``data'' is plural, not singular.
-\item The subscript for the permeability of vacuum $\mu_{0}$, and other common scientific constants, is zero with subscript formatting, not a lowercase letter ``o''.
-\item In American English, commas, semicolons, periods, question and exclamation marks are located within quotation marks only when a complete thought or name is cited, such as a title or full quotation. When quotation marks are used, instead of a bold or italic typeface, to highlight a word or phrase, punctuation should appear outside of the quotation marks. A parenthetical phrase or statement at the end of a sentence is punctuated outside of the closing parenthesis (like this). (A parenthetical sentence is punctuated within the parentheses.)
-\item A graph within a graph is an ``inset'', not an ``insert''. The word alternatively is preferred to the word ``alternately'' (unless you really mean something that alternates).
-\item Do not use the word ``essentially'' to mean ``approximately'' or ``effectively''.
-\item In your paper title, if the words ``that uses'' can accurately replace the word ``using'', capitalize the ``u''; if not, keep using lower-cased.
-\item Be aware of the different meanings of the homophones ``affect'' and ``effect'', ``complement'' and ``compliment'', ``discreet'' and ``discrete'', ``principal'' and ``principle''.
-\item Do not confuse ``imply'' and ``infer''.
-\item The prefix ``non'' is not a word; it should be joined to the word it modifies, usually without a hyphen.
-\item There is no period after the ``et'' in the Latin abbreviation ``et al.''.
-\item The abbreviation ``i.e.'' means ``that is'', and the abbreviation ``e.g.'' means ``for example''.
-\end{itemize}
-An excellent style manual for science writers is \cite{b7}.
+\subsection{Threat Model and Assumptions}\label{sec:threat}
+% TODO: what each entity is trusted for; anonymous channel assumption;
+% one verified account per real person at registration.
 
-\subsection{Authors and Affiliations}\label{AAA}
-\textbf{The class file is designed for, but not limited to, six authors.} A 
-minimum of one author is required for all conference articles. Author names 
-should be listed starting from left to right and then moving down to the 
-next line. This is the author sequence that will be used in future citations 
-and by indexing services. Names should not be listed in columns nor group by 
-affiliation. Please keep your affiliations as succinct as possible (for 
-example, do not differentiate among departments of the same organization).
+\subsection{Setup Phase}\label{sec:setup}
+% TODO: RSA key pair for the authority, Paillier key pair for the tallier,
+% candidate list (idol members) published.
 
-\subsection{Identify the Headings}\label{ITH}
-Headings, or heads, are organizational devices that guide the reader through 
-your paper. There are two types: component heads and text heads.
+\subsection{Registration and Authorization Phase}\label{sec:registration}
+% TODO: voter authenticates, generates random token, blinds it, authority signs once
+% per identity and records "token issued".
 
-Component heads identify the different components of your paper and are not 
-topically subordinate to each other. Examples include Acknowledgments and 
-References and, for these, the correct style to use is ``Heading 5''. Use 
-``figure caption'' for your Figure captions, and ``table head'' for your 
-table title. Run-in heads, such as ``Abstract'', will require you to apply a 
-style (in this case, italic) in addition to the style provided by the drop 
-down menu to differentiate the head from the text.
+\subsection{Voting Phase}\label{sec:voting}
+% TODO: encode choice as vector (e.g., [0,1,0,0]), encrypt each entry with Paillier,
+% attach ZKP, submit (token, signature, encrypted ballot) via anonymous channel.
 
-Text heads organize the topics on a relational, hierarchical basis. For 
-example, the paper title is the primary text head because all subsequent 
-material relates and elaborates on this one topic. If there are two or more 
-sub-topics, the next level head (uppercase Roman numerals) should be used 
-and, conversely, if there are not at least two sub-topics, then no subheads 
-should be introduced.
+\subsection{Ballot Validation Phase}\label{sec:validation}
+% TODO: verify signature, reject reused token serial (double-vote check), verify ZKP,
+% publish on bulletin board.
 
-\subsection{Figures and Tables}\label{FAT}
-\paragraph{Positioning Figures and Tables} Place figures and tables at the top and 
-bottom of columns. Avoid placing them in the middle of columns. Large 
-figures and tables may span across both columns. Figure captions should be 
-below the figures; table heads should appear above the tables. Insert 
-figures and tables after they are cited in the text. Use the abbreviation 
-``Fig.~\ref{fig}'', even at the beginning of a sentence.
+\subsection{Tallying Phase}\label{sec:tallying}
+% TODO: homomorphically multiply all ciphertexts per candidate, decrypt only totals.
 
-\begin{table}[htbp]
-\caption{Table Type Styles}
-\begin{center}
-\begin{tabular}{|c|c|c|c|}
-\hline
-\textbf{Table}&\multicolumn{3}{|c|}{\textbf{Table Column Head}} \\
-\cline{2-4} 
-\textbf{Head} & \textbf{\textit{Table column subhead}}& \textbf{\textit{Subhead}}& \textbf{\textit{Subhead}} \\
-\hline
-copy& More table copy$^{\mathrm{a}}$& &  \\
-\hline
-\multicolumn{4}{l}{$^{\mathrm{a}}$Sample of a Table footnote.}
-\end{tabular}
-\label{tab1}
-\end{center}
-\end{table}
+\subsection{Verification Phase}\label{sec:verification}
+% TODO: voter checks own ballot on bulletin board; anyone can recompute the aggregate.
 
-\begin{figure}[htbp]
-\centerline{\includegraphics{fig1.png}}
-\caption{Example of a figure caption.}
-\label{fig}
-\end{figure}
+%=====================================================================
+\section{Implementation}\label{sec:implementation}
+%=====================================================================
 
-Figure Labels: Use 8 point Times New Roman for Figure labels. Use words 
-rather than symbols or abbreviations when writing Figure axis labels to 
-avoid confusing the reader. As an example, write the quantity 
-``Magnetization'', or ``Magnetization, M'', not just ``M''. If including 
-units in the label, present them within parentheses. Do not label axes only 
-with units. In the example, write ``Magnetization (A/m)'' or ``Magnetization 
-\{A[m(1)]\}'', not just ``A/m''. Do not label axes with a ratio of 
-quantities and units. For example, write ``Temperature (K)'', not 
-``Temperature/K''.
+\subsection{Environment and Libraries}\label{sec:env}
+% TODO: language, libraries, key sizes.
+
+\subsection{Program Structure}\label{sec:structure}
+% TODO: modules and key functions (pseudocode / code snippets).
+
+\subsection{Example Execution}\label{sec:example}
+% TODO: small election (e.g., 5 members, several voters), including one rejected
+% double-vote attempt; screenshots or output tables.
+
+%=====================================================================
+\section{Security Analysis}\label{sec:analysis}
+%=====================================================================
+
+\subsection{Prevention of Double Voting}\label{sec:an-double}
+% TODO: one signature per identity, one-time token serial, unforgeability of RSA signature.
+
+\subsection{Voter Anonymity}\label{sec:an-anon}
+% TODO: blinding makes token unlinkable to identity, even for the authority.
+
+\subsection{Ballot Secrecy}\label{sec:an-secrecy}
+% TODO: semantic security of Paillier; only the aggregate is decrypted.
+
+\subsection{Ballot Validity and Tally Correctness}\label{sec:an-validity}
+% TODO: ZKP prevents malformed ballots (e.g., encrypting 1000); public recomputation.
+
+\subsection{Attack Scenarios}\label{sec:an-attacks}
+% TODO: Sybil / multi-account at registration, dishonest authority issuing extra tokens,
+% single tallier decrypting individual ballots, replay, traffic/timing analysis,
+% vote buying and coercion.
+
+%=====================================================================
+\section{Performance Evaluation}\label{sec:performance}
+%=====================================================================
+% TODO: timing of blinding/signing, encryption, tallying vs. number of voters and key size;
+% ciphertext size. Tables or plots.
+
+%=====================================================================
+\section{Discussion and Limitations}\label{sec:discussion}
+%=====================================================================
+% TODO: reliance on registration for unique identity, not receipt-free / coercion-resistant,
+% trust in authority and tallier; possible mitigations.
+
+%=====================================================================
+\section{Conclusion and Future Work}\label{sec:conclusion}
+%=====================================================================
+% TODO: summary of how uniqueness, anonymity and secrecy are achieved;
+% future work: threshold Paillier, mixnets, blockchain bulletin board.
 
 \section*{Acknowledgment}
-
-The preferred spelling of the word ``acknowledgment'' in America is without 
-an ``e'' after the ``g''. Avoid the stilted expression ``one of us (R. B. 
-G.) thanks $\ldots$''. Instead, try ``R. B. G. thanks$\ldots$''. Put sponsor 
-acknowledgments in the unnumbered footnote on the first page.
-
-\section*{References}
-
-Please number citations consecutively within brackets \cite{b1}. The 
-sentence punctuation follows the bracket \cite{b2}. Refer simply to the reference 
-number, as in \cite{b3}---do not use ``Ref. \cite{b3}'' or ``reference \cite{b3}'' except at 
-the beginning of a sentence: ``Reference \cite{b3} was the first $\ldots$''
-
-Number footnotes separately in superscripts. Place the actual footnote at 
-the bottom of the column in which it was cited. Do not put footnotes in the 
-abstract or reference list. Use letters for table footnotes.
-
-Unless there are six authors or more give all authors' names; do not use 
-``et al.''. Papers that have not been published, even if they have been 
-submitted for publication, should be cited as ``unpublished'' \cite{b4}. Papers 
-that have been accepted for publication should be cited as ``in press'' \cite{b5}. 
-Capitalize only the first word in a paper title, except for proper nouns and 
-element symbols.
-
-For papers published in translation journals, please give the English 
-citation first, followed by the original foreign-language citation \cite{b6}.
+% TODO: thank the IF4020 Cryptography lecturer(s).
 
 \begin{thebibliography}{00}
-\bibitem{b1} G. Eason, B. Noble, and I. N. Sneddon, ``On certain integrals of Lipschitz-Hankel type involving products of Bessel functions,'' Phil. Trans. Roy. Soc. London, vol. A247, pp. 529--551, April 1955.
-\bibitem{b2} J. Clerk Maxwell, A Treatise on Electricity and Magnetism, 3rd ed., vol. 2. Oxford: Clarendon, 1892, pp.68--73.
-\bibitem{b3} I. S. Jacobs and C. P. Bean, ``Fine particles, thin films and exchange anisotropy,'' in Magnetism, vol. III, G. T. Rado and H. Suhl, Eds. New York: Academic, 1963, pp. 271--350.
-\bibitem{b4} K. Elissa, ``Title of paper if known,'' unpublished.
-\bibitem{b5} R. Nicole, ``Title of paper with only first word capitalized,'' J. Name Stand. Abbrev., in press.
-\bibitem{b6} Y. Yorozu, M. Hirano, K. Oka, and Y. Tagawa, ``Electron spectroscopy studies on magneto-optical media and plastic substrate interface,'' IEEE Transl. J. Magn. Japan, vol. 2, pp. 740--741, August 1987 [Digests 9th Annual Conf. Magnetics Japan, p. 301, 1982].
-\bibitem{b7} M. Young, The Technical Writer's Handbook. Mill Valley, CA: University Science, 1989.
-\bibitem{b8} D. P. Kingma and M. Welling, ``Auto-encoding variational Bayes,'' 2013, arXiv:1312.6114. [Online]. Available: https://arxiv.org/abs/1312.6114
-\bibitem{b9} S. Liu, ``Wi-Fi Energy Detection Testbed (12MTC),'' 2023, gitHub repository. [Online]. Available: https://github.com/liustone99/Wi-Fi-Energy-Detection-Testbed-12MTC
-\bibitem{b10} ``Treatment episode data set: discharges (TEDS-D): concatenated, 2006 to 2009.'' U.S. Department of Health and Human Services, Substance Abuse and Mental Health Services Administration, Office of Applied Studies, August, 2013, DOI:10.3886/ICPSR30122.v2
-\bibitem{b11} K. Eves and J. Valasek, ``Adaptive control for singularly perturbed systems examples,'' Code Ocean, Aug. 2023. [Online]. Available: https://codeocean.com/capsule/4989235/tree
+\bibitem{chaum83} D. Chaum, ``Blind signatures for untraceable payments,'' in \textit{Advances in Cryptology: Proc. CRYPTO '82}, Springer, 1983, pp. 199--203.
+\bibitem{rsa78} R. L. Rivest, A. Shamir, and L. Adleman, ``A method for obtaining digital signatures and public-key cryptosystems,'' \textit{Commun. ACM}, vol. 21, no. 2, pp. 120--126, 1978.
+\bibitem{paillier99} P. Paillier, ``Public-key cryptosystems based on composite degree residuosity classes,'' in \textit{Advances in Cryptology -- EUROCRYPT '99}, LNCS 1592, Springer, 1999, pp. 223--238.
+\bibitem{foo92} A. Fujioka, T. Okamoto, and K. Ohta, ``A practical secret voting scheme for large scale elections,'' in \textit{Advances in Cryptology -- AUSCRYPT '92}, LNCS 718, Springer, 1993, pp. 244--251.
+\bibitem{cgs97} R. Cramer, R. Gennaro, and B. Schoenmakers, ``A secure and optimally efficient multi-authority election scheme,'' in \textit{Advances in Cryptology -- EUROCRYPT '97}, LNCS 1233, Springer, 1997, pp. 103--118.
+\bibitem{helios08} B. Adida, ``Helios: Web-based open-audit voting,'' in \textit{Proc. 17th USENIX Security Symposium}, 2008, pp. 335--348.
 \end{thebibliography}
 
+\section*{Statement}
+% TODO: originality statement required by the course (remove if not needed).
+I hereby declare that this paper is my own writing, not an adaptation or translation of someone else's paper, and not plagiarized.
+
 \vspace{12pt}
-\color{red}
-IEEE conference templates contain guidance text for composing and formatting conference papers. Please ensure that all template text is removed from your conference paper prior to submission to the conference. Failure to remove the template text from your paper may result in your paper not being published.
+\noindent Bandung, \today
+
+\vspace{36pt}
+\noindent Dita Maheswari -- 13523125
 
 \end{document}
