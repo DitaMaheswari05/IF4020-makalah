@@ -1,0 +1,93 @@
+== Tahap persiapan: 7 kunci RSA-2048 + 1 kunci Paillier-2048 (6.7 s)
+
+== Tahap registrasi dan otorisasi
+  ayu    7C32E8F3451E  Keanggotaan Official Fan Club        w=  1 -> token [1]
+  ayu    600DBF0199A7  Digital Photobook tanpa Video Call   w= 10 -> token [10]
+  bima   7DB12043A5DD  Tiket konser kategori 1              w=240 -> token [100, 100, 20, 20]
+  citra  560D00E6F518  Digital Wallpaper                    w=  4 -> token [2, 2]
+  citra  34D00D608AC1  Digital Wallpaper                    w=  4 -> token [2, 2]
+  dani   9E6759DB763A  Tiket konser kategori 3              w= 75 -> token [50, 20, 5]
+  eka    685D3C84256F  Photocard Meet and Greet             w=  2 -> token [2]
+  eka    C2999E98DDF7  Tiket pertunjukan teater             w=  1 -> token [1]
+  fajar  F430EC5A7E3D  Merchandise teater                   w=  1 -> token [1]
+
+  Percobaan serangan pada registrasi:
+  [DITOLAK ] eka menukarkan ulang kode 685D3C84256F: kode voting sudah pernah ditukarkan
+  [DITOLAK ] kode palsu 0123456789AB: kode voting tidak dikenal
+  [DITOLAK ] meminta token pecahan 100 untuk kode 672B7FA7B7FC berbobot 10: pecahan token tidak sesuai dengan bobot kode
+
+== Tahap pemungutan suara (satu surat suara per token)
+  ayu    token k=  1 serial=6e07deb36222... -> papan #0
+  ayu    token k= 10 serial=d769e6f671c4... -> papan #1
+  bima   token k=100 serial=1486e47eb4df... -> papan #2
+  bima   token k=100 serial=164c83dbab22... -> papan #3
+  bima   token k= 20 serial=d533b528217c... -> papan #4
+  bima   token k= 20 serial=27edfac12b4e... -> papan #5
+  citra  token k=  2 serial=45fa7bd251b3... -> papan #6
+  citra  token k=  2 serial=c85d3ffc0048... -> papan #7
+  citra  token k=  2 serial=197a619a949b... -> papan #8
+  citra  token k=  2 serial=eebac737f9c4... -> papan #9
+  dani   token k= 50 serial=d4fdd1ad6544... -> papan #10
+  dani   token k= 20 serial=2fcfdd3c5601... -> papan #11
+  dani   token k=  5 serial=62d19031dfd7... -> papan #12
+  eka    token k=  2 serial=aaeebeefece5... -> papan #13
+  eka    token k=  1 serial=2856f99ceaa4... -> papan #14
+  rata-rata waktu membuat + memvalidasi satu surat suara: 2.73 s
+
+  Percobaan serangan pada pemungutan suara:
+  [DITOLAK ] ayu mengirim ulang surat suara yang sama (replay): token sudah pernah dipakai
+  [DITOLAK ] ayu memakai ulang token untuk member lain: token sudah pernah dipakai
+  [DITOLAK ] eka mengklaim token k=1 sebagai k=100: tanda tangan token tidak valid
+  [DITOLAK ] token palsu dengan tanda tangan acak: tanda tangan token tidak valid
+  [DITOLAK ] fajar menyisipkan ciphertext 1000 suara: bukti validitas surat suara tidak valid
+  [DITOLAK ] fajar menyisipkan ciphertext -1000 suara (n - 1000): bukti validitas surat suara tidak valid
+  fajar akhirnya memilih secara jujur -> papan #15
+
+== Yang terlihat oleh penyelenggara
+  Log registrasi (akun, kode, bobot):
+    ayu       7C32E8F3451E   1
+    ayu       600DBF0199A7  10
+    bima      7DB12043A5DD 240
+    citra     560D00E6F518   4
+    citra     34D00D608AC1   4
+    dani      9E6759DB763A  75
+    eka       685D3C84256F   2
+    eka       C2999E98DDF7   1
+    fajar     F430EC5A7E3D   1
+  Papan buletin (serial, pecahan):
+    # 0 6e07deb36222... k=1
+    # 1 d769e6f671c4... k=10
+    # 2 1486e47eb4df... k=100
+    # 3 164c83dbab22... k=100
+    # 4 d533b528217c... k=20
+    # 5 27edfac12b4e... k=20
+    # 6 45fa7bd251b3... k=2
+    # 7 c85d3ffc0048... k=2
+    # 8 197a619a949b... k=2
+    # 9 eebac737f9c4... k=2
+    #10 d4fdd1ad6544... k=50
+    #11 2fcfdd3c5601... k=20
+    #12 62d19031dfd7... k=5
+    #13 aaeebeefece5... k=2
+    #14 2856f99ceaa4... k=1
+    #15 1ddeca062974... k=1
+
+== Tahap penghitungan
+  (agregasi + dekripsi 5 total: 0.63 s)
+  1. Member C   122 suara
+  2. Member A   102 suara
+  3. Member B    80 suara
+  4. Member D    25 suara
+  5. Member E     9 suara
+  Total: 338 suara dari 16 surat suara
+  [DITOLAK ] eka mencoba menukarkan kode baru setelah periode berakhir: periode pemungutan suara sudah berakhir
+
+== Tahap verifikasi
+  ayu    menemukan seluruh surat suaranya di papan buletin: True
+  bima   menemukan seluruh surat suaranya di papan buletin: True
+  citra  menemukan seluruh surat suaranya di papan buletin: True
+  dani   menemukan seluruh surat suaranya di papan buletin: True
+  eka    menemukan seluruh surat suaranya di papan buletin: True
+  fajar  menemukan seluruh surat suaranya di papan buletin: True
+  Verifikasi universal hasil: True (19.4 s)
+  Verifikasi universal jika Member A ditambah 50 suara: False

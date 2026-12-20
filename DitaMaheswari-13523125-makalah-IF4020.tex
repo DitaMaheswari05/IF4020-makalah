@@ -1,0 +1,570 @@
+\documentclass[conference]{IEEEtran}
+\IEEEoverridecommandlockouts
+% English version. Section structure and \label names match
+% makalah-indonesia/makalah-indonesia.tex so both versions stay in sync.
+
+\usepackage{cite}
+\usepackage{amsmath,amssymb,amsfonts}
+\usepackage{algorithmic}
+\usepackage{graphicx}
+\usepackage{textcomp}
+\usepackage{xcolor}
+\usepackage{url}
+\usepackage{tikz}
+\usetikzlibrary{arrows.meta,positioning,fit}
+\usepackage{listings}
+\lstset{basicstyle=\ttfamily\scriptsize, language=Python, columns=fullflexible, keepspaces=true, frame=single, showstringspaces=false, xleftmargin=2pt, xrightmargin=2pt}
+\def\BibTeX{{\rm B\kern-.05em{\sc i\kern-.025em b}\kern-.08em
+    T\kern-.1667em\lower.7ex\hbox{E}\kern-.125emX}}
+
+\begin{document}
+
+\title{A Privacy-Preserving Electronic Voting Scheme for Idol Group Member Elections Using Blind Signatures and Homomorphic Encryption}
+
+\author{\IEEEauthorblockN{Dita Maheswari - 13523125}
+\IEEEauthorblockA{\textit{Program Studi Teknik Informatika} \\
+\textit{Sekolah Teknik Elektro dan Informatika, Institut Teknologi Bandung}\\
+Jl. Ganesha 10, Bandung 40132, Indonesia \\
+13523125@std.stei.itb.ac.id, ditamaheswari05@gmail.com}
+}
+
+\maketitle
+
+\begin{abstract}
+Idol group member elections such as the JKT48 Single Member Election (SSK) grant voting rights through voting codes bundled with product purchases, so a single fan may cast many votes. On an online platform, an organizer that records code redemptions can learn every fan's choice, while fully anonymous ballots allow codes to be reused. This paper proposes an electronic voting scheme that combines RSA blind signatures with Paillier homomorphic encryption. Each code is redeemed once for one-time tokens that are blindly signed in seven currency-like denominations, $\{1, 2, 5, 10, 20, 50, 100\}$, so that product weights from 1 to 240 votes are represented without shrinking the anonymity set. Ballots are encrypted per member and carry a zero-knowledge proof that they give exactly the token's value to a single member; they are then tallied homomorphically so that only the final totals are decrypted, and the result is publicly verifiable. A Python implementation with 2048-bit keys rejects code re-redemption, token reuse, forged denomination claims, and malformed ballots, and detects a manipulated result. Validating one ballot for 51 members takes about 11 seconds, making proof validation the main performance bottleneck. The main limitation of the scheme is its trust in a single organizer system that holds all keys.
+\end{abstract}
+
+\begin{IEEEkeywords}
+electronic voting, blind signature, homomorphic encryption, Paillier cryptosystem, double voting, voter privacy
+\end{IEEEkeywords}
+
+%=====================================================================
+\section{Introduction}\label{sec:intro}
+%=====================================================================
+Idol groups often let fans decide the member line-up of a new single. JKT48 holds such an election under the name \emph{Pemilihan Member Single}, known among fans as \emph{Senbatsu Sousenkyo} (SSK)~\cite{jkt48ssk24}. Members ranked 1 to 12 join the \emph{Senbatsu}, as shown in Fig.~\ref{fig:senbatsu}, while members ranked 13 to 24 join the \emph{Undergirls}~\cite{jkt48ssk24}. Because the result shapes the members' careers and carries considerable commercial value, its integrity matters to fans, members, and the organizer alike.
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=0.55\columnwidth]{image.png}
+\caption{The \emph{Senbatsu} of JKT48's 26th single, i.e., the 12 top-ranked members of the 26th SSK.}
+\label{fig:senbatsu}
+\end{figure}
+
+Unlike a general election, SSK does not follow one person, one vote. Voting rights come as \emph{voting codes} bundled with official products, weighted from one vote for a fan club membership or theater ticket up to 240 votes for the top-category concert ticket~\cite{jkt48ssk24,wikissk26}. The integrity requirement is therefore that \emph{every vote is backed by a genuine voting code and every code is redeemed only once}.
+
+On the other hand, fans may wish to keep their choices private to avoid pressure from fan communities. A platform that records each code together with the account and the chosen member can reject reused codes, but the same record reveals every fan's choice and lets the organizer silently drop votes or leak partial results. Conversely, fully anonymous ballots protect privacy but offer no way to check that a vote is backed by a genuine, unused code. This tension between eligibility and anonymity is the core problem of electronic voting~\cite{foo92,cgs97,helios08}.
+
+This paper resolves it with RSA blind signatures~\cite{rsa78,chaum83} and Paillier homomorphic encryption~\cite{paillier99}. Each code is redeemed once for one-time tokens that are blindly signed in fixed, coin-like denominations, so that tokens cannot be linked to their fans, even by the organizer. Ballots are encrypted per member, carry a zero-knowledge proof that they give exactly the token's value to a single member, and are tallied homomorphically so that only the final totals are decrypted. The contributions of this paper are:
+\begin{itemize}
+\item a formulation of the security requirements and threat model for purchase-based elections such as SSK;
+\item a scheme that combines blindly signed tokens in fixed denominations with homomorphic tallying and weighted ballot-validity proofs;
+\item an implementation, security analysis, and performance evaluation of the scheme.
+\end{itemize}
+Section~\ref{sec:background} presents the background, Section~\ref{sec:scheme} the proposed scheme, Section~\ref{sec:implementation} its implementation, Sections~\ref{sec:analysis} and~\ref{sec:performance} the security and performance analyses, Section~\ref{sec:discussion} its limitations, and Section~\ref{sec:conclusion} the conclusion.
+
+%=====================================================================
+\section{Theoretical Background}\label{sec:background}
+%=====================================================================
+
+\subsection{Security Requirements of Electronic Voting}\label{sec:requirements}
+The common requirements of electronic voting~\cite{foo92,cgs97,helios08}, restated for purchase-based elections, are as follows.
+\begin{itemize}
+\item \emph{Eligibility.} Every counted vote is backed by a genuine voting code.
+\item \emph{Uniqueness.} Each code is redeemed, and its voting rights used, at most once. Uniqueness is defined per code, not per person.
+\item \emph{Privacy.} No party, including the organizer, can link a ballot to a fan or learn the content of an individual ballot.
+\item \emph{Verifiability.} Fans can check that their ballots were recorded, and anyone can check that the result is the correct total.
+\item \emph{Fairness.} No partial results are available before the voting period ends.
+\item \emph{Robustness.} Malformed ballots cannot corrupt the tally.
+\end{itemize}
+The scheme in Section~\ref{sec:scheme} uses blind signatures for eligibility and uniqueness without identification, and homomorphic encryption for ballot secrecy and fairness.
+
+\subsection{RSA Cryptosystem}\label{sec:rsa}
+RSA~\cite{rsa78} uses a modulus $n = pq$ of two large primes, a public exponent $e$ (usually $65537$) with $\gcd(e, \varphi(n)) = 1$, and a private exponent $d \equiv e^{-1} \pmod{\varphi(n)}$. A signature on a message $m$ is $s = H(m)^d \bmod n$, accepted if
+\begin{equation}
+s^e \equiv H(m) \pmod{n}, \label{eq:rsa-verify}
+\end{equation}
+where $H$ is a full-domain hash into $\mathbb{Z}_n$. Without $H$, the multiplicative property $(m_1 m_2)^d \equiv m_1^d m_2^d$ lets an attacker combine signatures; the same property is what makes blind signatures possible.
+
+\subsection{Blind Signatures}\label{sec:blind}
+Chaum's blind signature~\cite{chaum83} lets a user obtain an RSA signature on a message without revealing the message to the signer. The user picks a random blinding factor $r \in \mathbb{Z}_n^*$ and sends
+\begin{equation}
+m' = H(m)\, r^e \bmod n. \label{eq:blind}
+\end{equation}
+The signer returns $s' = (m')^d = H(m)^d\, r \bmod n$, and the user computes $s = s' r^{-1} \bmod n = H(m)^d \bmod n$, an ordinary RSA signature verified with~\eqref{eq:rsa-verify}.
+
+The scheme has two properties. First, \emph{blindness}: for every $m'$ and every $(m, s)$ there is exactly one $r$ satisfying~\eqref{eq:blind}, so the signer cannot link a signing session to a signature, even with unbounded computing power. Second, \emph{one-more unforgeability}: after $t$ sessions, a user cannot produce $t+1$ valid signatures~\cite{bellare03}. Since a signature carries no information beyond the key that validates it, the signer can use one key per kind of authorization, for instance one key per token denomination.
+
+\subsection{Paillier Cryptosystem}\label{sec:paillier}
+The Paillier cryptosystem~\cite{paillier99} is additively homomorphic and semantically secure under the decisional composite residuosity (DCR) assumption. With $n = pq$, $\lambda = \operatorname{lcm}(p-1, q-1)$, $g = n + 1$, $L(x) = (x-1)/n$, and $\mu = \lambda^{-1} \bmod n$, a message $m \in \mathbb{Z}_n$ is encrypted with a random $r \in \mathbb{Z}_n^*$ and decrypted as
+\begin{equation}
+E(m) = g^m\, r^n \bmod n^2, \quad D(c) = L(c^\lambda \bmod n^2)\, \mu \bmod n. \label{eq:pai-enc}
+\end{equation}
+Multiplying ciphertexts adds their plaintexts,
+\begin{equation}
+E(m_1)\cdot E(m_2) \equiv E(m_1 + m_2) \pmod{n^2}, \label{eq:pai-hom}
+\end{equation}
+so anyone can multiply encrypted ballots together, and only the product needs to be decrypted. Unlike additive ElGamal, Paillier decryption yields the plaintext directly even when vote totals reach hundreds of thousands.
+
+\subsection{Zero-Knowledge Proofs of Ballot Validity}\label{sec:zkp}
+Since individual ballots are never decrypted, a malformed ballot would go unnoticed. Let a ballot for $\ell$ members be $(c_1, \dots, c_\ell)$ with $c_j = E(v_j)$. A holder of a token of weight $k$ should give $v_j = k$ to one member and $0$ to the rest, but a cheating fan could encrypt $1000$ or $n - 1000$ (equivalent to $-1000$) indistinguishably. Each ballot therefore carries a zero-knowledge proof that
+\begin{equation}
+v_j \in \{0, k\} \;\text{ for every } j \quad\text{and}\quad \sum_{j=1}^{\ell} v_j = k. \label{eq:validity}
+\end{equation}
+
+Both conditions reduce to proving that some $u$ is an $n$-th power, $u = \rho^n \bmod n^2$, because $c$ encrypts $v$ if and only if $c\, g^{-v}$ is an $n$-th power. The $\Sigma$-protocol~\cite{damgard01} is: the prover sends $a = s^n$, receives a challenge $e$, and answers $z = s\rho^e \bmod n$; the verifier checks $z^n \equiv a\,u^e \pmod{n^2}$. The sum condition is proven on $\prod_j c_j \cdot g^{-k}$, while each entry is proven with an OR-composition~\cite{cds94} over $c_j$ and $c_j g^{-k}$, in which the false branch is simulated so that the verifier cannot tell which branch is true. The Fiat--Shamir heuristic~\cite{fiatshamir86} makes the proof non-interactive and checkable by anyone.
+
+\subsection{Related Work}\label{sec:related}
+Fujioka, Okamoto, and Ohta (FOO92)~\cite{foo92} use blind signatures on ballot commitments so that the administrator cannot link ballots to voters, but every ballot is eventually opened in the clear in a second round. Cramer, Gennaro, and Schoenmakers (CGS97)~\cite{cgs97} encrypt ballots homomorphically with validity proofs and decrypt only the totals through threshold decryption, while voters are not anonymous. Helios~\cite{helios08} brings this approach to a web system with a public bulletin board. The proposed scheme combines FOO92-style anonymous tokens with CGS97-style homomorphic tallying, adding a token weight $k$ guaranteed by the signing key and a validity proof parameterized by $k$ (Table~\ref{tab:related}).
+
+\begin{table}[htbp]
+\caption{Comparison with Related Schemes}
+\label{tab:related}
+\centering
+\begin{tabular}{lcccc}
+\hline
+\textbf{Property} & \textbf{FOO92} & \textbf{CGS97} & \textbf{Helios} & \textbf{Ours} \\
+\hline
+Anonymous voter & \checkmark & -- & -- & \checkmark \\
+Ballots never opened & -- & \checkmark & \checkmark & \checkmark \\
+Ballot validity proof & -- & \checkmark & \checkmark & \checkmark \\
+Single voting round & -- & \checkmark & \checkmark & \checkmark \\
+Weighted votes & -- & -- & -- & \checkmark \\
+Distributed decryption & -- & \checkmark & \checkmark & -- \\
+\hline
+\end{tabular}
+\end{table}
+
+%=====================================================================
+\section{Proposed Scheme}\label{sec:scheme}
+%=====================================================================
+
+\subsection{System Model and Entities}\label{sec:entities}
+The scheme involves the following entities, whose relations are shown in Fig.~\ref{fig:arsitektur}.
+\begin{itemize}
+\item \emph{Fan} (voter). A fan buys official products, receives voting codes, and runs a client application that performs blinding, encryption, and validity-proof generation. A fan may hold many codes.
+\item \emph{Organizer system}. Following SSK practice, all administrative roles are run by a single system owned by the organizer: it (i) issues voting codes with each purchase, (ii) acts as the \emph{registration authority} that redeems codes for blindly signed tokens, and (iii) acts as the \emph{tallier} that holds the Paillier private key and decrypts the final result.
+\item \emph{Bulletin board}. A public append-only list, maintained by the system, containing all accepted ballots and the final result. Anyone can read it.
+\item \emph{Anonymous channel}. A network such as Tor that fans use to submit ballots, so the system cannot recognize the sender from its network address.
+\end{itemize}
+
+\begin{figure}[htbp]
+\centering
+\begin{tikzpicture}[
+  font=\footnotesize,
+  ent/.style={draw, rounded corners, align=center, inner sep=3pt},
+  arr/.style={-{Stealth[length=2mm]}, thick},
+  lbl/.style={align=center, font=\scriptsize}
+]
+\node[ent, minimum width=24mm, minimum height=8mm] (reg) at (5.6, 0.75) {Registration\\(blind signer)};
+\node[ent, minimum width=24mm, minimum height=8mm] (board) at (5.6, -0.75) {Bulletin board};
+\node[ent, minimum width=24mm, minimum height=8mm] (tally) at (5.6, -2.35) {Tallier\\(Paillier key)};
+\node[ent, minimum width=16mm, minimum height=24mm] (fan) at (0.8, 0) {Fan\\(client)};
+\node[ent, minimum width=16mm, minimum height=8mm] (pub) at (0.8, -2.35) {Public /\\auditor};
+\node[draw, dashed, rounded corners, fit=(reg)(board)(tally), inner sep=4pt,
+      label={[font=\scriptsize]above:Organizer system}] {};
+
+\draw[arr] ([yshift=1.5mm]fan.east |- reg.west) -- node[lbl, above] {(1) account, $\kappa$, $m'_i$} ([yshift=1.5mm]reg.west);
+\draw[arr] ([yshift=-1.5mm]reg.west) -- node[lbl, below] {(2) $s'_i$} ([yshift=-1.5mm]fan.east |- reg.west);
+\draw[arr, dashed] (fan.east |- board.west) -- node[lbl, above] {(3) anonymous channel} node[lbl, below] {$(\sigma, k, s, \mathbf{c}, \pi)$} (board.west);
+\draw[arr] (board) -- node[lbl, right] {(4) $C_j$} (tally);
+\draw[arr] (tally.west) -- node[lbl, below] {(5) $(T_j, \rho_j)$} (pub.east);
+\draw[arr] (board.south west) -- node[lbl, sloped, above, pos=0.6] {(6) read \& check} (pub.north east);
+\end{tikzpicture}
+\caption{Scheme architecture: (1)--(2) registration and blind signing, (3) ballot submission over an anonymous channel, (4)--(5) tallying and result publication, (6) public verification.}
+\label{fig:arsitektur}
+\end{figure}
+
+\subsection{Threat Model and Assumptions}\label{sec:threat}
+The scheme is designed under the following assumptions.
+\begin{enumerate}
+\item \emph{Honest code issuance.} The system issues exactly one code for each legitimate purchase and enforces product rules, e.g., a fan club membership only once per account. Code issuance is outside the scope of the scheme.
+\item \emph{Honest-but-curious system} with respect to privacy. The system runs the protocol correctly but tries to learn fans' choices from all data it sees: the registration log (account, code, weight), blinded messages, the bulletin board, and message arrival times.
+\item \emph{Fans may cheat.} Fans may forge codes, redeem a code more than once, reuse tokens, claim a higher denomination, or submit malformed ballots.
+\item \emph{Untrusted network.} An attacker may eavesdrop on, replay, or modify messages. Registration runs over an authenticated, encrypted channel (e.g., TLS with the fan's account), while ballot submission runs over an anonymous channel.
+\item \emph{Cryptographic assumptions.} Security relies on the one-more RSA inversion assumption~\cite{bellare03}, the DCR assumption~\cite{paillier99}, and modeling SHA-256 as a random oracle for FDH and the Fiat--Shamir heuristic.
+\end{enumerate}
+Since one system holds all keys, the scheme does not attempt to protect against an actively malicious system, e.g., one that issues extra tokens to itself; this limitation is discussed in Section~\ref{sec:discussion}. The goal is that a system following the protocol cannot learn fans' choices, and that every announced result can be checked by anyone.
+
+\subsection{Setup Phase}\label{sec:setup}
+The system fixes the set of token denominations
+\begin{equation}
+D = \{1, 2, 5, 10, 20, 50, 100\} \label{eq:denoms}
+\end{equation}
+and generates one RSA key pair $(n_k, e, d_k)$ for each $k \in D$, plus one Paillier key pair $(n, g; \lambda, \mu)$ for tallying. It then publishes the public parameters: the election identifier $\mathit{id}$, the list of $\ell$ members, the set $D$, the seven RSA public keys, and the Paillier public key.
+
+A code of weight $w$ is split into tokens by a function $\mathrm{dec}(w)$ that repeatedly takes the largest denomination that still fits (greedy). Because $D$ follows the currency-like 1-2-5 series, this yields the fewest tokens. Table~\ref{tab:pecahan} shows the split for every SSK product weight~\cite{jkt48ssk24,wikissk26}: each code yields at most four tokens.
+
+\begin{table}[htbp]
+\caption{Splitting SSK Product Weights into Token Denominations}
+\label{tab:pecahan}
+\centering
+\begin{tabular}{p{4.1cm}rl}
+\hline
+\textbf{Product} & $w$ & $\mathrm{dec}(w)$ \\
+\hline
+Fan club, theater ticket, merchandise & 1 & 1 \\
+Meet-and-greet photocard, Chatime bundle & 2 & 2 \\
+Photobook with video call, 2-shot, wallpaper & 4 & 2+2 \\
+Chatime per cup & 5 & 5 \\
+Photobook without video call, jersey, concert cat.~8 & 10 & 10 \\
+Concert cat.~7 & 15 & 10+5 \\
+Concert cat.~6 & 30 & 20+10 \\
+Concert cat.~5 & 40 & 20+20 \\
+Concert cat.~4 & 50 & 50 \\
+Concert cat.~3 & 75 & 50+20+5 \\
+Concert cat.~2 & 100 & 100 \\
+Concert cat.~1 & 240 & 100+100+20+20 \\
+\hline
+\end{tabular}
+\end{table}
+
+\subsection{Registration and Authorization Phase}\label{sec:registration}
+A fan redeems each code $\kappa$ they hold as follows.
+\begin{enumerate}
+\item The fan logs in with their account and the client computes $\mathrm{dec}(w) = (k_1, \dots, k_t)$ from the code's weight.
+\item For each $k_i$, the client picks a random serial number $\sigma_i \in \{0,1\}^{256}$ and a blinding factor $r_i \in \mathbb{Z}_{n_{k_i}}^*$, and computes $m'_i = H(\sigma_i)\, r_i^{e} \bmod n_{k_i}$ as in~\eqref{eq:blind}. The client sends $\kappa$ together with the pairs $(k_i, m'_i)$.
+\item The system checks that $\kappa$ is registered, has never been redeemed, and that the multiset $\{k_i\}$ equals $\mathrm{dec}(w_\kappa)$. If so, it computes $s'_i = (m'_i)^{d_{k_i}} \bmod n_{k_i}$, marks $\kappa$ as redeemed, and logs (account, $\kappa$, $w_\kappa$).
+\item The client computes $s_i = s'_i\, r_i^{-1} \bmod n_{k_i}$, checks $s_i^e \equiv H(\sigma_i) \pmod{n_{k_i}}$, and stores the token $\tau_i = (\sigma_i, k_i, s_i)$.
+\end{enumerate}
+The system only sees $m'_i$, which, because of the blinding factor $r_i$, carries no information about $\sigma_i$. The multiset check in step 3 prevents a fan from requesting tokens worth more than the code's weight, e.g., a 100-denomination token for a code worth 10.
+
+\subsection{Voting Phase}\label{sec:voting}
+Each token is used for exactly one ballot. For a token $\tau = (\sigma, k, s)$ and a chosen member $j^*$, the client builds the vote vector $v_j = k$ if $j = j^*$ and $v_j = 0$ otherwise. For example, a token with $k = 5$ for the second of four members yields $(0, 5, 0, 0)$. The client then
+\begin{enumerate}
+\item encrypts each entry, $c_j = E(v_j; \rho_j)$ with~\eqref{eq:pai-enc};
+\item builds a proof $\pi$ of the validity condition~\eqref{eq:validity} using the technique in Section~\ref{sec:zkp}, with Fiat--Shamir context $\mathit{ctx} = \mathit{id} \,\|\, \sigma \,\|\, k$;
+\item sends the ballot $b = (\sigma, k, s, c_1, \dots, c_\ell, \pi)$ over the anonymous channel.
+\end{enumerate}
+The context $\mathit{ctx}$ binds the proof to a specific token and election, so a proof from one ballot cannot be pasted onto another. Because each token becomes a separate ballot, a fan with several tokens is free to split their votes among several members. Tokens from the same code should be sent at different times so that they cannot be grouped by arrival time.
+
+\subsection{Ballot Validation Phase}\label{sec:validation}
+The system accepts a ballot $b$ only if all of the following checks pass, ordered from cheapest:
+\begin{enumerate}
+\item $\sigma$ is not yet in the set of spent serial numbers;
+\item $k \in D$;
+\item $s$ is a valid signature on $\sigma$ under the public key of denomination $k$, i.e., $s^e \equiv H(\sigma) \pmod{n_k}$;
+\item there are exactly $\ell$ ciphertexts and each $c_j \in \mathbb{Z}_{n^2}^*$;
+\item the proof $\pi$ is valid for $(c_1, \dots, c_\ell)$, weight $k$, and context $\mathit{ctx}$.
+\end{enumerate}
+If accepted, $\sigma$ is added to the set of spent serial numbers and $b$ is published on the bulletin board. The most expensive proof check comes last, so forged or replayed ballots are rejected before consuming much computation. A rejected ballot does not spend its token, so a failed submission does not cost the fan a vote. All checks use only public data and can therefore be repeated by anyone.
+
+\subsection{Tallying Phase}\label{sec:tallying}
+After the voting period ends, the system rejects new registrations and ballots, and computes for each member $j$
+\begin{equation}
+C_j = \prod_{b \in \mathcal{B}} c_{b,j} \bmod n^2 = E\Big(\sum_{b \in \mathcal{B}} v_{b,j}\Big), \label{eq:aggregate}
+\end{equation}
+where $\mathcal{B}$ is the set of ballots on the bulletin board. Only $C_1, \dots, C_\ell$ are decrypted, giving the vote totals $T_j = D(C_j)$. In addition to $T_j$, the system recovers the opening $\rho_j$ of $C_j$, the random value satisfying $C_j = g^{T_j} \rho_j^n \bmod n^2$:
+\begin{equation}
+\rho_j = \left(C_j\, g^{-T_j} \bmod n\right)^{n^{-1} \bmod \varphi(n)} \bmod n. \label{eq:opening}
+\end{equation}
+This recovery requires $\varphi(n)$, so only the private-key holder can do it. The system publishes the pair $(T_j, \rho_j)$ for every member and ranks the members by $T_j$.
+
+\subsection{Verification Phase}\label{sec:verification}
+\emph{Individual verification.} A fan looks up the serial number $\sigma$ of each of their ballots on the bulletin board and checks that the listed ballot is identical to the one they sent. A ballot dropped or altered by the system is thus detected.
+
+\emph{Universal verification.} Anyone can (i) repeat the validation checks for every ballot on the bulletin board, (ii) make sure no serial number appears twice, (iii) recompute $C_j$ with~\eqref{eq:aggregate}, and (iv) check
+\begin{equation}
+C_j \equiv g^{T_j} \rho_j^{\,n} \pmod{n^2} \label{eq:check-opening}
+\end{equation}
+for every member. Because Paillier encryption is injective in the pair $(m, \rho)$, \eqref{eq:check-opening} can only be satisfied by the correct total $T_j$. The announced result can thus be checked without the private key and without decrypting a single individual ballot.
+
+%=====================================================================
+\section{Implementation}\label{sec:implementation}
+%=====================================================================
+
+\subsection{Environment and Libraries}\label{sec:env}
+The scheme is implemented in Python 3.13.3 using only the standard library: \texttt{secrets} as a cryptographically secure random number generator, \texttt{hashlib} for SHA-256, \texttt{math} for GCD and LCM, and the built-in \texttt{pow} for modular exponentiation and modular inverses. All primitives, from the Miller--Rabin primality test to the zero-knowledge proofs, are written from scratch without third-party cryptographic libraries so that every step of Section~\ref{sec:scheme} is directly visible in the code. The parameters are 2048-bit RSA with $e = 65537$ for all seven denomination keys, 2048-bit Paillier (so $n^2$ is 4096 bits), 256-bit token serial numbers, 256-bit Fiat--Shamir challenges, and 40 Miller--Rabin rounds. All tests run on a laptop with an Intel Core i7-13700HX processor and 16 GB of RAM on Windows 11, using a single core.
+% TODO: link to the code repository, if any.
+
+\subsection{Program Structure}\label{sec:structure}
+Table~\ref{tab:modul} shows the module layout. The \texttt{system} module contains the \texttt{VotingSystem} class, which plays all three roles of the organizer system, and the \texttt{Fan} class, which plays the fan client. The ballot-checking and universal-verification functions are deliberately kept outside \texttt{VotingSystem} and take only public parameters, so outside parties can run them without access to the private keys.
+
+\begin{table}[htbp]
+\caption{Implementation Modules}
+\label{tab:modul}
+\centering
+\footnotesize
+\begin{tabular}{lp{5.2cm}}
+\hline
+\textbf{Module} & \textbf{Contents} \\
+\hline
+\texttt{primes} & Miller--Rabin test, prime generation \\
+\texttt{rsa\_blind} & RSA, FDH, \texttt{blind}, \texttt{sign\_blinded}, \texttt{unblind}, \texttt{verify} \\
+\texttt{paillier} & Paillier with $g = n + 1$, homomorphic addition, opening recovery~\eqref{eq:opening} \\
+\texttt{zkp} & $n$-th power proof, OR proof, ballot proof \\
+\texttt{denominations} & the set $D$ and the function $\mathrm{dec}(w)$ \\
+\texttt{system} & \texttt{VotingSystem}, \texttt{Fan}, \texttt{check\_ballot}, \texttt{verify\_election} \\
+\hline
+\end{tabular}
+\end{table}
+
+Since $g = n + 1$, $g^m \bmod n^2$ is computed as $1 + mn \bmod n^2$ without exponentiation, so the cost of Paillier encryption is dominated by a single $r^n \bmod n^2$. The following snippet shows how the OR proof of Section~\ref{sec:zkp} is built: the false branch is simulated by choosing the challenge and response first, and the challenge of the true branch is then fixed by the hash.
+
+\begin{lstlisting}
+u = (c, c * g_pow(pub, -k) % n2)
+real = 0 if v == 0 else 1
+sim = 1 - real
+# false branch: pick e and z, derive a
+e[sim] = secrets.randbits(256)
+z[sim] = random_unit(n)
+a[sim] = pow(z[sim], n, n2) * pow(
+    pow(u[sim], e[sim], n2), -1, n2) % n2
+# true branch: ordinary Sigma protocol
+s = random_unit(n)
+a[real] = pow(s, n, n2)
+ch = challenge(b"or", ctx, n, c, k, a[0], a[1])
+e[real] = (ch - e[sim]) % 2**256
+z[real] = s * pow(r, e[real], n) % n
+\end{lstlisting}
+
+The implementation comes with automated \texttt{unittest} tests using 512-bit keys, which check the correctness of blind signatures, Paillier homomorphism and opening recovery, acceptance of valid proofs and rejection of tampered ones, the split of every SSK weight, and the full election flow including its rejections.
+
+\subsection{Example Execution}\label{sec:example}
+An example election is run with 2048-bit keys, five members, and six fans who buy products of different weights. Table~\ref{tab:demo} shows the codes redeemed, the tokens produced, and each fan's choices. Bima, for example, redeems a category-1 concert ticket into four tokens and splits the votes among three members.
+
+\begin{table}[htbp]
+\caption{Code Redemptions and Choices in the Example Execution}
+\label{tab:demo}
+\centering
+\footnotesize
+\begin{tabular}{llrl}
+\hline
+\textbf{Fan} & \textbf{Product} & $w$ & \textbf{Token $\to$ member} \\
+\hline
+Ayu & fan club & 1 & 1$\to$A \\
+ & photobook & 10 & 10$\to$B \\
+Bima & concert cat.~1 & 240 & 100$\to$A, 100$\to$C, \\
+ & & & 20$\to$C, 20$\to$D \\
+Citra & wallpaper $\times 2$ & 4+4 & 2, 2, 2, 2$\to$E \\
+Dani & concert cat.~3 & 75 & 50$\to$B, 20$\to$B, 5$\to$D \\
+Eka & photocard & 2 & 2$\to$C \\
+ & theater ticket & 1 & 1$\to$E \\
+Fajar & merchandise & 1 & 1$\to$A \\
+\hline
+\end{tabular}
+\end{table}
+
+During voting, the script attempts every simulable attack in Table~\ref{tab:serangan}, and all are rejected with the appropriate reason, as the following output excerpt shows.
+
+\begin{lstlisting}[language={}]
+[REJECTED] eka re-redeems code 685D...:
+           voting code already redeemed
+[REJECTED] requests a 100-denomination token
+           for a code of weight 10: token
+           denominations do not match code weight
+[REJECTED] ayu reuses a token for another
+           member: token already spent
+[REJECTED] eka claims a k=1 token as k=100:
+           invalid token signature
+[REJECTED] fajar injects a -1000-vote
+           ciphertext (n - 1000): invalid
+           ballot validity proof
+\end{lstlisting}
+
+Fajar, whose malformed ballot was rejected, can still use the token to vote honestly, since a rejected ballot does not spend the token. At the end of the period, the bulletin board holds 16 ballots. The system's registration log records that account \texttt{bima} redeemed a code of weight 240, but the bulletin board only holds random serial numbers and denominations, so the system cannot tell which ballots belong to Bima except from their arrival order (ballots \#2--\#5), as discussed in Section~\ref{sec:an-anon}.
+
+The tally gives Member C 122 votes, Member A 102, Member B 80, Member D 25, and Member E 9, totaling 338 votes, equal to the summed weight of all redeemed codes. Universal verification of this result succeeds, while a result manipulated by adding 50 votes to Member A is rejected by check~\eqref{eq:check-opening}. Every fan also finds all of their ballots on the bulletin board.
+With 2048-bit keys, setting up seven RSA keys and one Paillier key takes 6.7 seconds, building and validating one five-member ballot takes 2.73 seconds on average, tallying takes 0.63 seconds, and universal verification of 16 ballots takes 19.4 seconds.
+
+%=====================================================================
+\section{Security Analysis}\label{sec:analysis}
+%=====================================================================
+
+\subsection{Prevention of Double Voting}\label{sec:an-double}
+The uniqueness goal can be stated as the inequality
+\begin{equation}
+\sum_{b \in \mathcal{B}} k_b \;\le\; \sum_{\kappa \in \mathcal{K}} w_\kappa, \label{eq:no-inflation}
+\end{equation}
+where $\mathcal{K}$ is the set of redeemed codes: the counted votes never exceed the total weight of legitimate codes. The inequality is guaranteed by four mechanisms.
+\begin{enumerate}
+\item \emph{One redemption per code.} The system marks each code as redeemed at the same time it signs, so the same code cannot produce tokens a second time.
+\item \emph{Tokens worth the code's weight.} The multiset check in the registration phase ensures that a code of weight $w$ only yields signing sessions for $\mathrm{dec}(w)$, whose sum is exactly $w$.
+\item \emph{Unforgeable tokens.} By one-more unforgeability~\cite{bellare03}, a fan who has run $q$ signing sessions with the key of denomination $k$ cannot produce $q+1$ valid tokens of denomination $k$. Since each denomination has an independent key, a 1-token also cannot be passed off as a 100-token.
+\item \emph{One-time tokens.} The set of spent serial numbers rejects any second ballot with the same $\sigma$, whether a replay of the same ballot or a new ballot for another member.
+\end{enumerate}
+
+\subsection{Voter Anonymity}\label{sec:an-anon}
+During registration, the system sees the account, code, weight, and blinded message $m'_i$; during voting, it sees the token $(\sigma, k, s)$ and the ballot. To link the two, the system must associate $m'_i$ with $\sigma$. Since $r_i$ is drawn uniformly from $\mathbb{Z}_{n_k}^*$ and $r \mapsto r^e$ is a permutation of $\mathbb{Z}_{n_k}^*$, $m'_i$ is uniformly distributed and independent of $\sigma_i$. As explained in Section~\ref{sec:blind}, every signing session is consistent with every token; this unlinkability holds unconditionally, even against an attacker with unbounded computing power.
+
+The only information left on a token is its denomination. The anonymity set of a ballot of denomination $k$ is all tokens of denomination $k$ ever issued. This is the main benefit of denominations: if every weight had its own key, a 240-weight ballot could only come from a handful of category-1 ticket holders, whereas with denominations its four tokens blend in with the 100- and 20-tokens from other ticket categories, jerseys, and photobooks.
+
+This anonymity can still be weakened by two non-cryptographic leaks. First, \emph{timing}: if all four tokens of a 240-weight code are sent back to back right after redemption, the adjacent pattern 100, 100, 20, 20 can be tied to that code. The example execution in Section~\ref{sec:example} deliberately shows this pattern (ballots \#2--\#5). Clients must delay each submission randomly. Second, \emph{network metadata}: without an anonymous channel, the IP address of a ballot sender can be matched with the IP address used at registration.
+
+\subsection{Ballot Secrecy}\label{sec:an-secrecy}
+Each ballot entry is encrypted with Paillier, which is semantically secure under DCR~\cite{paillier99}, and the validity proof is zero-knowledge in the random oracle model~\cite{cds94,damgard01}. A reader of the bulletin board learns only each ballot's denomination $k$, not the chosen member. Only the $\ell$ aggregate ciphertexts are decrypted, and the published opening $\rho_j$ is the product of all random values in column $j$, which reveals no individual ballot's randomness.
+
+However, the system holds the Paillier private key, so it is technically able to decrypt individual ballots. Because those ballots are anonymous, what is revealed is only a token's choice without its owner's identity. Secrecy against the system thus rests on the anonymity of Section~\ref{sec:an-anon}, not on encryption.
+
+\subsection{Ballot Validity and Tally Correctness}\label{sec:an-validity}
+The $\Sigma$-protocol for $n$-th powers has special soundness as long as the challenge is smaller than the smallest prime factor of $n$~\cite{damgard01}; with 256-bit challenges and 1024-bit primes, this holds. A prover without a witness can therefore pass only by guessing the challenge, with probability about $2^{-256}$. Ballots giving 1000 votes, $-1000$ votes (through $n - 1000$), or splitting more than $k$ votes among members do not satisfy~\eqref{eq:validity} and are rejected. The context $\mathit{ctx}$, which contains $\sigma$ and $k$, prevents a valid proof from being moved to another token or claimed for another denomination.
+
+Tally correctness is checked through~\eqref{eq:check-opening}. Paillier encryption is a bijection from $\mathbb{Z}_n \times \mathbb{Z}_n^*$ to $\mathbb{Z}_{n^2}^*$~\cite{paillier99}, so each $C_j$ has exactly one pair $(T_j, \rho_j)$ satisfying it. A system announcing a wrong total cannot find a matching $\rho_j$, and anyone running universal verification will detect it. A ballot dropped by the system does not affect $C_j$ recomputed from the bulletin board, but it is detected by its owner through individual verification.
+
+\subsection{Attack Scenarios}\label{sec:an-attacks}
+Table~\ref{tab:serangan} summarizes the attacks considered, the mechanism countering each, and the test result in the implementation.
+
+\begin{table}[htbp]
+\caption{Attack Scenarios and Their Handling}
+\label{tab:serangan}
+\centering
+\footnotesize
+\begin{tabular}{p{2.55cm}p{2.85cm}p{1.75cm}}
+\hline
+\textbf{Attack} & \textbf{Mechanism} & \textbf{Result} \\
+\hline
+Forged code & code database & rejected \\
+Code re-redemption & redeemed flag & rejected \\
+Requesting more than the weight & $\mathrm{dec}(w)$ check & rejected \\
+Token with forged signature & RSA-FDH unforgeability & rejected \\
+Token reuse, replay & spent-serial set & rejected \\
+Claiming a higher denomination & per-denomination keys & rejected \\
+Ballot of 1000 or $-1000$ & validity ZKP & rejected \\
+Moving a proof to another token & Fiat--Shamir context & rejected \\
+System alters the result & opening $\rho_j$ & detected \\
+System drops ballots & individual verification & detected \\
+System links ballots to accounts & blind signatures, anonymous channel & prevented, except timing \\
+System issues extra tokens & -- & not prevented \\
+System opens partial results & -- & not prevented \\
+Code trading, coercion & -- & not prevented \\
+\hline
+\end{tabular}
+\end{table}
+
+The last three attacks are outside the threat model of Section~\ref{sec:threat}. A system holding the signing keys can issue tokens to itself, indistinguishable from legitimate ones. A system holding the Paillier key can decrypt partial aggregates before the period ends, so fairness against the system itself is not guaranteed. Finally, voting codes behave like cash: whoever holds one can redeem it, so code trading cannot be prevented cryptographically. A fan can also prove their choice to others by revealing the encryption randomness, so the scheme is not receipt-free.
+
+%=====================================================================
+\section{Performance Evaluation}\label{sec:performance}
+%=====================================================================
+
+Performance is measured with the \texttt{benchmark.py} script in the environment described in Section~\ref{sec:env}. Each figure is an average over several repetitions: 30 for token operations, 5 (1024 bits) or 3 (2048 bits) for ballots, and 3 for key generation.
+
+\subsection{Registration}
+Table~\ref{tab:kinerja-token} shows that registration is very cheap. Client work (blinding, unblinding, and verification) is under 1 ms per token, and signing by the system is about 25 ms per token at 2048 bits. Since a code yields at most four tokens, redeeming one code takes at most about 0.1 seconds of system time. Key generation is done only once at the start of the election.
+
+\begin{table}[htbp]
+\caption{Registration and Key Generation Time}
+\label{tab:kinerja-token}
+\centering
+\footnotesize
+\begin{tabular}{lrr}
+\hline
+\textbf{Operation} & \textbf{1024 bits} & \textbf{2048 bits} \\
+\hline
+Blinding (client) & 0.09 ms & 0.23 ms \\
+Signing (system) & 3.93 ms & 25.49 ms \\
+Unblinding + verification (client) & 0.21 ms & 0.61 ms \\
+Generating one RSA key & 0.12 s & 0.87 s \\
+Generating the Paillier key & 0.10 s & 0.73 s \\
+\hline
+\end{tabular}
+\end{table}
+
+\subsection{Ballot Generation and Validation}
+Table~\ref{tab:kinerja-surat} shows that ballots are the most expensive part of the scheme. The cost of generation (encryption and proof) and validation grows linearly with the number of members $\ell$, since each member requires one ciphertext and one OR proof. At 2048 bits, validation takes about 0.21 seconds per member, so one ballot for all 51 members of the 26th SSK~\cite{wikissk26} takes about 15 seconds to generate and 11 seconds to validate. Doubling the key size from 1024 to 2048 bits slows ballot operations by about 6.5 times, as both exponent and modulus lengths double.
+
+\begin{table}[htbp]
+\caption{Time and Size of One Ballot versus Number of Members}
+\label{tab:kinerja-surat}
+\centering
+\footnotesize
+\begin{tabular}{rrrrrr}
+\hline
+ & \multicolumn{2}{c}{\textbf{1024 bits (s)}} & \multicolumn{2}{c}{\textbf{2048 bits (s)}} & \textbf{Size} \\
+$\ell$ & build & check & build & check & \textbf{(KiB)} \\
+\hline
+5 & 0.23 & 0.18 & 1.58 & 1.16 & 11.1 \\
+12 & 0.54 & 0.41 & 3.66 & 2.63 & 25.5 \\
+24 & 1.07 & 0.80 & 7.22 & 5.21 & 50.2 \\
+51 & 2.27 & 1.70 & 15.34 & 10.97 & 105.9 \\
+\hline
+\end{tabular}
+\end{table}
+
+Ballot size is also linear in $\ell$: each member contributes one 512-byte ciphertext and an OR proof of about 1.6 KiB at 2048 bits. The proofs account for about three quarters of the ballot size.
+
+\subsection{Tallying and Result Verification}
+Table~\ref{tab:kinerja-hitung} shows the tallying cost for 51 members at 2048 bits. Homomorphic aggregation only needs modular multiplication, about 2.3 ms per ballot, and grows linearly with the number of ballots $N$. Decryption and opening recovery are done once per member and do not depend on $N$, and neither does the public opening check.
+
+\begin{table}[htbp]
+\caption{Tallying Time for 51 Members (2048 bits)}
+\label{tab:kinerja-hitung}
+\centering
+\footnotesize
+\begin{tabular}{lrr}
+\hline
+\textbf{Operation} & $N = 1000$ & $N = 10000$ \\
+\hline
+Homomorphic aggregation & 2.33 s & 23.68 s \\
+Decryption + opening recovery & 6.05 s & 6.12 s \\
+Opening check (public) & 4.70 s & 4.79 s \\
+\hline
+\end{tabular}
+\end{table}
+
+To keep the $N = 10000$ measurement from taking hours, the ciphertexts in Table~\ref{tab:kinerja-hitung} are generated from a pool of precomputed $r^n$ values, without validity proofs. Each ciphertext is still a valid Paillier encryption, and aggregation cost does not depend on its randomness; the decrypted result is matched against the expected total.
+
+\subsection{Scalability Analysis}
+From the three tables, the main bottleneck of the scheme is proof validation, not tallying. For illustration, 100{,}000 ballots for 51 members need about $100{,}000 \times 11 \approx 1.1 \times 10^6$ seconds of validation on one core, or about 13 days. Each ballot is validated independently, so the work can be spread over many cores and done incrementally during a voting period that lasts more than three months~\cite{wikissk26}. By contrast, aggregating 100{,}000 ballots takes only about 4 minutes. The bulletin board for that many ballots is about 10 GiB.
+
+Splitting into denominations increases the number of ballots at most fourfold for a 240-weight code, and not at all for weights that are already denominations, such as 1, 2, 10, and 100. On the client side, 15 seconds to build a 51-member ballot is acceptable on a laptop but would be slower on a phone. All figures above come from pure Python; native big-number libraries such as GMP, and the Chinese remainder theorem (CRT) for signing and decryption by a system that knows the factors of $n$, are expected to speed them up significantly.
+
+%=====================================================================
+\section{Discussion and Limitations}\label{sec:discussion}
+%=====================================================================
+
+The scheme has several limitations to consider before deployment.
+
+\emph{Centralized trust in the system.} Since code issuance, token signing, and tallying are run by one system, an actively malicious system can issue tokens to itself undetected, and can decrypt partial aggregates before the period ends. The verifiability of Section~\ref{sec:verification} only guarantees that the result matches the bulletin board, not that every token on the board comes from a real purchase. Possible mitigations are publishing the number of codes redeemed per product so independent sales auditors can match it against~\eqref{eq:no-inflation}, and sharing the Paillier private key among several independent parties, such as fan community representatives, with threshold decryption.
+
+\emph{Partial results.} The 26th SSK in fact announced partial results twice before voting ended~\cite{wikissk26}, contradicting the fairness requirement of Section~\ref{sec:requirements}. The scheme can still support this practice verifiably: the system decrypts the aggregate of all ballots on the bulletin board up to a given cutoff and publishes its openings, so even partial results can be checked by the public.
+
+\emph{Code issuance and network anonymity.} The scheme assumes that codes are issued honestly and that fans use an anonymous channel with random submission delays. Both assumptions lie outside cryptography and, in the case of anonymous channels like Tor in particular, may not be easy for typical fans to use. Without them, anonymity can be weakened through timing and network-address analysis.
+
+\emph{Coercion and vote buying.} The scheme is not receipt-free: a fan who keeps their encryption randomness can prove their choice to others, so vote buying or pressure from fan communities remains possible.
+
+\emph{Performance.} Ballot generation and validation costs grow linearly with the number of members, and the pure Python implementation takes about 11 seconds to validate one 51-member ballot. Real-scale elections require an implementation with native big-number libraries and parallel validation.
+
+%=====================================================================
+\section{Conclusion and Future Work}\label{sec:conclusion}
+%=====================================================================
+
+This paper proposed an electronic voting scheme for purchase-based idol group member elections such as JKT48's SSK, combining RSA blind signatures with Paillier homomorphic encryption. Uniqueness is achieved by redeeming each voting code exactly once for blindly signed tokens whose values sum to the code's weight, and by rejecting any token serial number that appears twice. Anonymity is achieved because blind signatures make tokens unlinkable to accounts or purchases, even by the organizer system; splitting weights into seven currency-like denominations keeps the anonymity set large even though product weights range from 1 to 240 votes. Ballot secrecy is achieved through Paillier encryption and homomorphic tallying, zero-knowledge proofs prevent malformed ballots, and aggregate openings let anyone check the final result without the private key. The Python implementation rejected every simulated attack and showed that proof validation is the main performance bottleneck.
+
+Future work includes threshold Paillier decryption so that no single party can open partial results, mixnets or random delays to remove timing leaks, a distributed bulletin board such as a blockchain so that the ballot history cannot be altered, receipt-free mechanisms, and a faster implementation for real election scale.
+
+\section*{Acknowledgment}
+The author thanks the lecturer of IF4020 Cryptography for the guidance and course material on which this paper is based. The author also thanks JKT48, whose Single Member Election inspired this paper.
+% TODO: name the lecturer(s).
+
+\begin{thebibliography}{00}
+\bibitem{chaum83} D. Chaum, ``Blind signatures for untraceable payments,'' in \textit{Advances in Cryptology: Proc. CRYPTO '82}, Springer, 1983, pp. 199--203.
+\bibitem{rsa78} R. L. Rivest, A. Shamir, and L. Adleman, ``A method for obtaining digital signatures and public-key cryptosystems,'' \textit{Commun. ACM}, vol. 21, no. 2, pp. 120--126, 1978.
+\bibitem{paillier99} P. Paillier, ``Public-key cryptosystems based on composite degree residuosity classes,'' in \textit{Advances in Cryptology -- EUROCRYPT '99}, LNCS 1592, Springer, 1999, pp. 223--238.
+\bibitem{foo92} A. Fujioka, T. Okamoto, and K. Ohta, ``A practical secret voting scheme for large scale elections,'' in \textit{Advances in Cryptology -- AUSCRYPT '92}, LNCS 718, Springer, 1993, pp. 244--251.
+\bibitem{cgs97} R. Cramer, R. Gennaro, and B. Schoenmakers, ``A secure and optimally efficient multi-authority election scheme,'' in \textit{Advances in Cryptology -- EUROCRYPT '97}, LNCS 1233, Springer, 1997, pp. 103--118.
+\bibitem{helios08} B. Adida, ``Helios: Web-based open-audit voting,'' in \textit{Proc. 17th USENIX Security Symposium}, 2008, pp. 335--348.
+\bibitem{bellare03} M. Bellare, C. Namprempre, D. Pointcheval, and M. Semanko, ``The one-more-RSA-inversion problems and the security of Chaum's blind signature scheme,'' \textit{J. Cryptology}, vol. 16, no. 3, pp. 185--215, 2003.
+\bibitem{damgard01} I. Damg{\aa}rd and M. Jurik, ``A generalisation, a simplification and some applications of Paillier's probabilistic public-key system,'' in \textit{Public Key Cryptography -- PKC 2001}, LNCS 1992, Springer, 2001, pp. 119--136.
+\bibitem{cds94} R. Cramer, I. Damg{\aa}rd, and B. Schoenmakers, ``Proofs of partial knowledge and simplified design of witness hiding protocols,'' in \textit{Advances in Cryptology -- CRYPTO '94}, LNCS 839, Springer, 1994, pp. 174--187.
+\bibitem{fiatshamir86} A. Fiat and A. Shamir, ``How to prove yourself: Practical solutions to identification and signature problems,'' in \textit{Advances in Cryptology -- CRYPTO '86}, LNCS 263, Springer, 1987, pp. 186--194.
+\bibitem{jkt48ssk24} JKT48, ``Pengumuman mengenai Pemilihan Member Single ke-26 JKT48,'' JKT48 Official Website, 2024. [Online]. Available: \url{https://jkt48.com/news/pengumuman-mengenai-pemilihan-member-single-ke26-jkt48}
+\bibitem{wikissk26} Wikipedia, ``Pemilihan Member Single ke-26 JKT48,'' Wikipedia bahasa Indonesia. [Online]. Available: \url{https://id.wikipedia.org/wiki/Pemilihan_Member_Single_ke-26_JKT48} (accessed Dec. 11, 2026).
+\end{thebibliography}
+
+\section*{Statement}
+% TODO: originality statement required by the course (remove if not needed).
+I hereby declare that this paper is my own writing, not an adaptation or translation of someone else's paper, and not plagiarized.
+
+\vspace{12pt}
+\noindent\begin{minipage}{\columnwidth}
+\raggedleft
+Bandung, \today
+
+\vspace{4pt}
+\begin{tabular}{@{}c@{}}
+\includegraphics[height=1.6cm]{tanda-tangan.png} \\
+Dita Maheswari -- 13523125
+\end{tabular}
+\end{minipage}
+
+\end{document}

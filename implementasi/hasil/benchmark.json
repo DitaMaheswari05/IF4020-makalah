@@ -1,0 +1,117 @@
+{
+  "environment": {
+    "python": "3.13.3",
+    "platform": "Windows-11-10.0.26300-SP0",
+    "processor": "Intel64 Family 6 Model 191 Stepping 2, GenuineIntel"
+  },
+  "tokens_per_weight": {
+    "1": 1,
+    "2": 1,
+    "4": 2,
+    "5": 1,
+    "10": 1,
+    "15": 2,
+    "30": 2,
+    "40": 2,
+    "50": 1,
+    "75": 3,
+    "100": 1,
+    "240": 4
+  },
+  "by_key_size": {
+    "1024": {
+      "keygen": {
+        "rsa_keygen_s": 0.11864449999605615,
+        "paillier_keygen_s": 0.10273289998682837
+      },
+      "token": {
+        "blind_ms": 0.09406000608578324,
+        "sign_ms": 3.9332133290978772,
+        "unblind_verify_ms": 0.20559666445478797
+      },
+      "ballot": {
+        "5": {
+          "encrypt_s": 0.06473992000101134,
+          "prove_s": 0.1680235799984075,
+          "verify_s": 0.18228569999337196,
+          "ciphertext_bytes": 1280,
+          "proof_bytes": 4544
+        },
+        "12": {
+          "encrypt_s": 0.15585641998331995,
+          "prove_s": 0.3821918199886568,
+          "verify_s": 0.4073704999871552,
+          "ciphertext_bytes": 3072,
+          "proof_bytes": 10368
+        },
+        "24": {
+          "encrypt_s": 0.31360055999830366,
+          "prove_s": 0.7569240200100467,
+          "verify_s": 0.8027147999731824,
+          "ciphertext_bytes": 6144,
+          "proof_bytes": 20352
+        },
+        "51": {
+          "encrypt_s": 0.6698804999818094,
+          "prove_s": 1.6025220199953765,
+          "verify_s": 1.7015404799953102,
+          "ciphertext_bytes": 13056,
+          "proof_bytes": 42814
+        }
+      }
+    },
+    "2048": {
+      "keygen": {
+        "rsa_keygen_s": 0.8725276333279908,
+        "paillier_keygen_s": 0.7262696999823675
+      },
+      "token": {
+        "blind_ms": 0.23353666959640879,
+        "sign_ms": 25.486893332951393,
+        "unblind_verify_ms": 0.6148100054512421
+      },
+      "ballot": {
+        "5": {
+          "encrypt_s": 0.46761060003579286,
+          "prove_s": 1.1157008333248086,
+          "verify_s": 1.1623256666546997,
+          "ciphertext_bytes": 2560,
+          "proof_bytes": 8768
+        },
+        "12": {
+          "encrypt_s": 1.1235528000203583,
+          "prove_s": 2.5386291333124973,
+          "verify_s": 2.6316467666765675,
+          "ciphertext_bytes": 6144,
+          "proof_bytes": 19968
+        },
+        "24": {
+          "encrypt_s": 2.2241362999969474,
+          "prove_s": 4.99387426666605,
+          "verify_s": 5.212546500008709,
+          "ciphertext_bytes": 12287,
+          "proof_bytes": 39168
+        },
+        "51": {
+          "encrypt_s": 4.773114400003881,
+          "prove_s": 10.569026766674748,
+          "verify_s": 10.96642316664414,
+          "ciphertext_bytes": 26112,
+          "proof_bytes": 82366
+        }
+      },
+      "tally": {
+        "1000": {
+          "aggregate_s": 2.3268104000017047,
+          "decrypt_open_s": 6.054199200007133,
+          "check_opening_s": 4.702638200018555
+        },
+        "10000": {
+          "aggregate_s": 23.678384300030302,
+          "decrypt_open_s": 6.122878799971659,
+          "check_opening_s": 4.79011919995537
+        }
+      }
+    }
+  }
+}
